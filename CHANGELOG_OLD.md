@@ -1,4 +1,7 @@
 # Older changes
+## 4.2.7 (2026-10-25)
+* (@GermanBluefox) Added widget for the device type `tv` with a remote control dialog
+
 ## 4.2.6 (2026-10-22)
 * (@GermanBluefox) Better devices detection
 
