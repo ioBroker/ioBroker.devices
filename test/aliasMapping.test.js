@@ -20,7 +20,8 @@ function loadAliasMapping() {
     return mod.exports;
 }
 
-const { isSameAliasSource, isFormulaChanged, isStatesChanged, needsAutoStateName } = loadAliasMapping();
+const { isSameAliasSource, isFormulaChanged, isStatesChanged, needsAutoStateName, resolvePickedSource } =
+    loadAliasMapping();
 
 describe('Device editor: changes of an alias mapping', () => {
     describe('isSameAliasSource', () => {
@@ -95,6 +96,35 @@ describe('Device editor: changes of an alias mapping', () => {
         it('never touches another name', () => {
             expect(needsAutoStateName('Rollladen STOP', 'STOP', true)).to.equal(false);
             expect(needsAutoStateName({ en: 'Stop', de: 'Stopp' }, 'STOP', true)).to.equal(false);
+        });
+    });
+
+    describe('resolvePickedSource (issue #748)', () => {
+        const alias = aliasDef => ({ type: 'state', common: { name: 'A', alias: aliasDef } });
+
+        it('takes a datapoint that is no alias as it is', () => {
+            expect(resolvePickedSource('shelly.0.A.Relay0.Switch', undefined)).to.equal('shelly.0.A.Relay0.Switch');
+            expect(resolvePickedSource('linkeddevices.0.A.STATE', undefined)).to.equal('linkeddevices.0.A.STATE');
+        });
+
+        it('takes the source of a picked plain alias, because an alias cannot point to an alias', () => {
+            expect(
+                resolvePickedSource('alias.0.basement.Shelly.ACTUAL', alias({ id: 'shelly.0.A.Relay0.Power' })),
+            ).to.equal('shelly.0.A.Relay0.Power');
+        });
+
+        it('takes separate sources to read and to write, or the half that is picked', () => {
+            const obj = alias({ id: { read: 'a.0.r', write: 'a.0.w' } });
+            expect(resolvePickedSource('alias.0.X.SET', obj)).to.deep.equal({ read: 'a.0.r', write: 'a.0.w' });
+            expect(resolvePickedSource('alias.0.X.SET', obj, 'read')).to.equal('a.0.r');
+            expect(resolvePickedSource('alias.0.X.SET', obj, 'write')).to.equal('a.0.w');
+        });
+
+        it('refuses an alias with formulas or without a source', () => {
+            expect(resolvePickedSource('alias.0.X.SET', alias({ id: 'a.0.b', read: 'val / 10' }))).to.equal(null);
+            expect(resolvePickedSource('alias.0.X.SET', alias({ id: 'a.0.b', write: 'val * 10' }))).to.equal(null);
+            expect(resolvePickedSource('alias.0.X.SET', alias(undefined))).to.equal(null);
+            expect(resolvePickedSource('alias.0.X.SET', undefined)).to.equal(null);
         });
     });
 });

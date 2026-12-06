@@ -226,8 +226,18 @@ export function renameMultipleEntries(
         return;
     }
 
+    const channelPrefix = `${channelInfo.channelId}.`;
+    const isAlias = channelPrefix.startsWith('alias.') || channelPrefix.startsWith('linkeddevices.');
+
     // Rename multiple entries to variable names
     entries.forEach(item => {
+        // A state of an alias device keeps its id, like the added states (issue #684). Named after
+        // `common.name`, every free state of an "Info" device got a new id when the device was moved,
+        // renamed or copied, and the editor showed the name in place of the id.
+        if (isAlias && item.id.startsWith(channelPrefix)) {
+            item.name = getLastPart(item.id);
+            return;
+        }
         const obj = objects[item.id];
         if (obj?.common?.name) {
             let name = obj.common.name;

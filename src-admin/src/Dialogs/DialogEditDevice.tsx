@@ -43,6 +43,7 @@ import {
     I18n,
     Utils,
     DialogSelectID,
+    DialogError,
     IconFx as IconFunction,
     type IobTheme,
     type AdminConnection,
@@ -67,6 +68,7 @@ import {
     normalizeStates,
     renameMultipleEntries,
 } from '../Components/helpers/utils';
+import { resolvePickedSource } from '../Components/helpers/aliasMapping';
 import TypeIcon from '../Components/TypeIcon';
 import DialogEditStates from './DialogEditStates';
 import IconPickerDialog from '../WidgetsManager/IconPickerDialog';
@@ -415,6 +417,8 @@ interface DialogEditDeviceState {
     indicatorsVisible: boolean;
     newChannelError: boolean;
     startTheProcess: boolean;
+    /** Shown in an error dialog, e.g. when Save failed */
+    errorText: string;
     disabledButton: boolean;
     extendedAvailable: boolean;
     indicatorsAvailable: boolean;
@@ -519,6 +523,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
             indicatorsVisible,
             newChannelError: false,
             startTheProcess: false,
+            errorText: '',
             disabledButton: false,
             extendedAvailable,
             indicatorsAvailable,
@@ -915,18 +920,30 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                           }
                     > = JSON.parse(JSON.stringify(this.state.ids));
                     if (!this.state.newState) {
-                        if (this.state.selectIdPrefix && typeof ids[this.state.selectIdFor] === 'object') {
-                            (ids[this.state.selectIdFor] as { read: string; write: string })[
-                                this.state.selectIdPrefix
-                            ] = id;
+                        const part =
+                            this.state.selectIdPrefix && typeof ids[this.state.selectIdFor] === 'object'
+                                ? this.state.selectIdPrefix
+                                : '';
+                        // An alias cannot point to another alias: take the source of the picked one
+                        const source = resolvePickedSource(id, this.props.objects[id], part);
+                        if (!source) {
+                            this.setState({
+                                selectIdPrefix: '',
+                                selectIdFor: '',
+                                errorText: I18n.t('alias_of_alias', id),
+                            });
+                            return;
+                        }
+                        if (part) {
+                            (ids[this.state.selectIdFor] as { read: string; write: string })[part] = source as string;
                         } else {
-                            ids[this.state.selectIdFor] = id;
+                            ids[this.state.selectIdFor] = source;
                             // Auto-detect sibling states when a required state is selected
                             const selectedState = this.state.channelInfo.states.find(
                                 s => s.name === this.state.selectIdFor,
                             );
-                            if (selectedState && isStateRequired(selectedState)) {
-                                this.autoDetectSiblingStates(id, this.state.selectIdFor, ids);
+                            if (typeof source === 'string' && selectedState && isStateRequired(selectedState)) {
+                                this.autoDetectSiblingStates(source, this.state.selectIdFor, ids);
                             }
                         }
                     } else {
@@ -1012,71 +1029,80 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
 
     handleOk = async (): Promise<void> => {
         this.setState({ startTheProcess: true });
-        if (
-            JSON.stringify(this.state.initChangeProperties) !== JSON.stringify(this.state.changeProperties) &&
-            this.props.onSaveProperties
-        ) {
-            await this.props.onSaveProperties(this.state.changeProperties, this.state.channelInfo);
-        }
-
-        await this.props.onClose(
-            {
-                ids: this.state.ids,
-                fx: this.fx,
-                states: this.state.states,
-            },
-            this.state.channelInfo,
-        );
-
-        await this.updateNewState();
-
-        // The deletions staged by the trash buttons — executed only now, so a cancelled dialog
-        // really deleted nothing. Before the rename-copy below, so a renamed device does not take
-        // the removed states along to its new id; the cache entry goes with it because copyDevice
-        // collects the channel's children from this cache.
-        for (const id of this.state.pendingDeleteIds) {
-            try {
-                await this.props.socket.delObject(id);
-                delete this.props.objects[id];
-            } catch (e) {
-                console.warn(`Cannot delete ${id}: ${e as Error}`);
+        try {
+            if (
+                JSON.stringify(this.state.initChangeProperties) !== JSON.stringify(this.state.changeProperties) &&
+                this.props.onSaveProperties
+            ) {
+                await this.props.onSaveProperties(this.state.changeProperties, this.state.channelInfo);
             }
-        }
 
-        // The icon staged by the header icon picker — same contract as the deletions above, and
-        // before the rename-copy so the new channel id starts with the picked icon.
-        if (this.state.pendingIcon !== undefined) {
-            try {
-                const channelObj = await this.props.socket.getObject(this.channelId);
-                if (channelObj) {
-                    if (this.state.pendingIcon) {
-                        channelObj.common.icon = this.state.pendingIcon;
-                    } else {
-                        delete (channelObj.common as Record<string, any>).icon;
-                    }
-                    await this.props.socket.setObject(channelObj._id, channelObj);
-                }
-            } catch (e) {
-                console.warn(`Cannot save icon of ${this.channelId}: ${e as Error}`);
-            }
-        }
-
-        // Destroy and create new device if name was changed
-        if (
-            this.state.changeProperties.name &&
-            this.state.initChangeProperties.name &&
-            this.state.initChangeProperties.name !== this.state.changeProperties.name
-        ) {
-            const parts = this.channelId.split('.');
-            parts.pop();
-            let lastPart = parts.join('.');
-            lastPart = `${lastPart}.${this.state.changeProperties.name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_')}`;
-            await this.props.onCopyDevice(
-                this.channelId,
-                lastPart,
-                this.state.changeProperties.functions,
-                this.state.changeProperties.rooms,
+            await this.props.onClose(
+                {
+                    ids: this.state.ids,
+                    fx: this.fx,
+                    states: this.state.states,
+                },
+                this.state.channelInfo,
             );
+
+            await this.updateNewState();
+
+            // The deletions staged by the trash buttons — executed only now, so a cancelled dialog
+            // really deleted nothing. Before the rename-copy below, so a renamed device does not take
+            // the removed states along to its new id; the cache entry goes with it because copyDevice
+            // collects the channel's children from this cache.
+            for (const id of this.state.pendingDeleteIds) {
+                try {
+                    await this.props.socket.delObject(id);
+                    delete this.props.objects[id];
+                } catch (e) {
+                    console.warn(`Cannot delete ${id}: ${e as Error}`);
+                }
+            }
+
+            // The icon staged by the header icon picker — same contract as the deletions above, and
+            // before the rename-copy so the new channel id starts with the picked icon.
+            if (this.state.pendingIcon !== undefined) {
+                try {
+                    const channelObj = await this.props.socket.getObject(this.channelId);
+                    if (channelObj) {
+                        if (this.state.pendingIcon) {
+                            channelObj.common.icon = this.state.pendingIcon;
+                        } else {
+                            delete (channelObj.common as Record<string, any>).icon;
+                        }
+                        await this.props.socket.setObject(channelObj._id, channelObj);
+                    }
+                } catch (e) {
+                    console.warn(`Cannot save icon of ${this.channelId}: ${e as Error}`);
+                }
+            }
+
+            // Destroy and create new device if name was changed
+            if (
+                this.state.changeProperties.name &&
+                this.state.initChangeProperties.name &&
+                this.state.initChangeProperties.name !== this.state.changeProperties.name
+            ) {
+                const parts = this.channelId.split('.');
+                parts.pop();
+                let lastPart = parts.join('.');
+                lastPart = `${lastPart}.${this.state.changeProperties.name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_')}`;
+                await this.props.onCopyDevice(
+                    this.channelId,
+                    lastPart,
+                    this.state.changeProperties.functions,
+                    this.state.changeProperties.rooms,
+                );
+            }
+        } catch (e) {
+            // A refused write, e.g. a mapping js-controller does not accept, left the dialog saving forever
+            // with the error only in the browser console (issue #748)
+            const error = e instanceof Error ? e.message : String(e);
+            console.error(`Cannot save ${this.channelId}: ${error}`);
+            this.setState({ startTheProcess: false, errorText: I18n.t('Cannot save: %s', error) });
+            return;
         }
         this.setState({ startTheProcess: false });
         void this.props.onClose(null);
@@ -2259,6 +2285,12 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                 aria-describedby="alert-dialog-description"
             >
                 {this.renderSelectDialog()}
+                {this.state.errorText ? (
+                    <DialogError
+                        text={this.state.errorText}
+                        onClose={() => this.setState({ errorText: '' })}
+                    />
+                ) : null}
                 {this.renderEditFxDialog()}
                 <DialogTitle
                     sx={styles.titleHead}

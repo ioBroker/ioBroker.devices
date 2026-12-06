@@ -165,5 +165,7 @@
     "tooltip_value": "Wert",
     "Required datapoints are not assigned: %s": "Pflicht-Datenpunkte sind nicht belegt: %s",
     "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.": "Ohne sie wird das Gerät nicht mehr als \"%s\" erkannt und Bedienelemente verschwinden aus dem Widget.",
-    "type-tv": "Fernseher"
+    "type-tv": "Fernseher",
+    "alias_of_alias": "\"%s\" ist ein Alias mit Umrechnungsformeln oder ohne Datenpunkt. Ein Alias kann nicht auf einen anderen Alias zeigen - bitte den ursprünglichen Datenpunkt wählen.",
+    "Cannot save: %s": "Speichern nicht möglich: %s"
 }

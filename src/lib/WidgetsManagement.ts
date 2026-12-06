@@ -43,6 +43,11 @@ function getParentId(id: string): string {
     return pos !== -1 ? id.substring(0, pos) : '';
 }
 
+/** `alias.0` or `linkeddevices.0`: what lies directly in it has no folder and belongs to the root category */
+function isNamespaceRoot(id: string): boolean {
+    return (id.startsWith(ALIAS) || id.startsWith(LINKEDDEVICES)) && id.split('.').length === 2;
+}
+
 /** Index of the first key that is not smaller than `value`, in a sorted array. */
 function lowerBound(sortedKeys: string[], value: string): number {
     let low = 0;
@@ -618,6 +623,12 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
                 device.parentId = parentId;
                 continue;
             }
+            // A device directly in alias.0 has no folder. Taken as its category, `alias.0` became a
+            // category under `alias`, which hangs on nothing, and the device was never shown.
+            if (isNamespaceRoot(parentId)) {
+                device.parentId = ROOT_CATEGORY;
+                continue;
+            }
             if (parentId.startsWith(ALIAS) || parentId.startsWith(LINKEDDEVICES)) {
                 device.parentId = parentId;
                 let parentCategoryId = getParentId(parentId);
@@ -630,12 +641,12 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
                         : '',
                     icon: this.objects[parentId] ? this.objects[parentId].common.icon : undefined,
                     color: this.objects[parentId] ? this.objects[parentId].common.color : undefined,
-                    parent: parentCategoryId === 'alias.0' ? ROOT_CATEGORY : parentCategoryId,
+                    parent: isNamespaceRoot(parentCategoryId) ? ROOT_CATEGORY : parentCategoryId,
                     custom: this.objects[parentId]?.common.custom?.[this.adapter.namespace],
                 });
                 parentId = parentCategoryId;
                 parentCategoryId = getParentId(parentId);
-                while (parentId !== 'alias.0' && parentId && !this.categories?.has(parentId)) {
+                while (parentId && !isNamespaceRoot(parentId) && !this.categories?.has(parentId)) {
                     // Create virtual category
                     this.categories?.set(parentId, {
                         type: 'category',
@@ -645,7 +656,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
                             : '',
                         icon: this.objects[parentId] ? this.objects[parentId].common.icon : undefined,
                         color: this.objects[parentId] ? this.objects[parentId].common.color : undefined,
-                        parent: parentCategoryId === 'alias.0' ? ROOT_CATEGORY : parentCategoryId,
+                        parent: isNamespaceRoot(parentCategoryId) ? ROOT_CATEGORY : parentCategoryId,
                         custom: this.objects[parentId]?.common.custom?.[this.adapter.namespace],
                     });
                     parentId = parentCategoryId;

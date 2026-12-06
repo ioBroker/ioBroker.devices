@@ -165,5 +165,7 @@
     "tooltip_value": "Value",
     "Required datapoints are not assigned: %s": "Required datapoints are not assigned: %s",
     "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.": "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.",
-    "type-tv": "TV"
+    "type-tv": "TV",
+    "alias_of_alias": "\"%s\" is an alias with conversion formulas or without a datapoint. An alias cannot point to another alias - please choose the original datapoint.",
+    "Cannot save: %s": "Cannot save: %s"
 }

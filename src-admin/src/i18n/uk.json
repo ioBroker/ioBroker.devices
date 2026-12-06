@@ -165,5 +165,7 @@
     "tooltip_value": "Значення",
     "Required datapoints are not assigned: %s": "Обовʼязкові точки даних не призначені: %s",
     "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.": "Без них пристрій більше не розпізнається як \"%s\", і елементи керування зникнуть із віджета.",
-    "type-tv": "Телевізор"
+    "type-tv": "Телевізор",
+    "alias_of_alias": "\"%s\" - це аліас із формулами перетворення або без точки даних. Аліас не може вказувати на інший аліас - виберіть початкову точку даних.",
+    "Cannot save: %s": "Не вдалося зберегти: %s"
 }

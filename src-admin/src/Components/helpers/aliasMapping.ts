@@ -56,3 +56,35 @@ export function needsAutoStateName(
 ): boolean {
     return !name || (sourceChanged && name === slot);
 }
+
+/**
+ * The source to map when a datapoint is picked for an alias state. js-controller refuses an alias whose
+ * source is another alias (issue #748), so for a picked alias its own source is meant - but only for a
+ * plain one: its formulas would be lost.
+ *
+ * @param id the picked datapoint
+ * @param obj its object
+ * @param part `read` or `write` when only that half of the source is picked
+ * @returns the source to map, or null when the picked alias cannot be resolved
+ */
+export function resolvePickedSource(
+    id: string,
+    obj: ioBroker.Object | null | undefined,
+    part?: 'read' | 'write' | '',
+): string | { read: string; write: string } | null {
+    if (!id.startsWith('alias.')) {
+        return id;
+    }
+    const alias = (obj?.common as ioBroker.StateCommon | undefined)?.alias;
+    if (!alias?.id || alias.read || alias.write) {
+        return null;
+    }
+    if (typeof alias.id === 'object') {
+        const source = part ? alias.id[part] : alias.id;
+        if (!source) {
+            return null;
+        }
+        return typeof source === 'string' ? source : { read: source.read, write: source.write };
+    }
+    return alias.id;
+}

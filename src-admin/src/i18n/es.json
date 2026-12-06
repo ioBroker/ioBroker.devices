@@ -165,5 +165,7 @@
     "tooltip_value": "Valor",
     "Required datapoints are not assigned: %s": "Puntos de datos obligatorios sin asignar: %s",
     "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.": "Sin ellos el dispositivo deja de reconocerse como \"%s\" y los controles desaparecen del widget.",
-    "type-tv": "Televisor"
+    "type-tv": "Televisor",
+    "alias_of_alias": "\"%s\" es un alias con fórmulas de conversión o sin punto de datos. Un alias no puede apuntar a otro alias - elija el punto de datos original.",
+    "Cannot save: %s": "No se puede guardar: %s"
 }

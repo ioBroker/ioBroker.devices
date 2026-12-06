@@ -165,5 +165,7 @@
     "tooltip_value": "值",
     "Required datapoints are not assigned: %s": "必填数据点未分配：%s",
     "Without them the device is no longer recognised as \"%s\" and controls will disappear from the widget.": "缺少它们后，设备将不再被识别为\"%s\"，控件会从小部件中消失。",
-    "type-tv": "电视"
+    "type-tv": "电视",
+    "alias_of_alias": "\"%s\" 是带有转换公式或没有数据点的别名。别名不能指向另一个别名 - 请选择原始数据点。",
+    "Cannot save: %s": "无法保存：%s"
 }
