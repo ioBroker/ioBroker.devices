@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "devices",
-    "version": "4.4.1",
+    "version": "4.4.2",
     "news": {
+      "4.4.2": {
+        "en": "Widgets: new themes \"Aura Dark\" and \"Aura Light\" with soft raised tiles, a copper accent and animated tiles\nDevice Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error \"Device ID … is not unique\" (#755)",
+        "de": "Widgets: neue Themen „Aura Dark“ und „Aura Light“ mit weichen, kupferfarbenen und animierten Kacheln\nGerätemanager: Ein Gerät mit eigenem Raum oder Funktion wird nicht mehr zweimal aufgeführt, was mit dem Fehler „Geräte-ID... ist nicht eindeutig“ endete (#755)",
+        "ru": "Виджеты: новые темы «Aura Dark» и «Aura Light» с мягкими рельефными плитками, медным акцентом и анимированными плитками\nДиспетчер устройств: устройство, состояние которого находится в комнате или работает самостоятельно, больше не отображается в списке дважды, что приводило к ошибке «Идентификатор устройства... не уникален» (#755)",
+        "pt": "Widgets: novos temas “Aura Dark” e “Aura Light” com azulejos macios, cobre e animados\nGerenciador de dispositivos: um dispositivo que está em uma sala ou função não aparece mais duas vezes no erro “Device ID... is not unique” (#755)",
+        "nl": "Widgets: nieuwe thema's „Aura Dark” en „Aura Light” met zachte verhoogde tegels, een koperen accent en geanimeerde tegels\nApparaatbeheer: een apparaat waarvan de status zich in een afzonderlijke ruimte of functie bevindt, wordt niet langer twee keer vermeld, wat eindigde in de foutmelding „Apparaat-ID... is niet uniek” (#755)",
+        "fr": "Widgets : nouveaux thèmes « Aura Dark » et « Aura Light » avec des carreaux en relief doux, cuivrés et animés\nDevice Manager : un appareil qui se trouve dans une pièce ou qui fonctionne seul n'est plus répertorié deux fois, d'où l'erreur « Device ID... is not unique » (#755)",
+        "it": "Widget: nuovi temi «Aura Dark» e «Aura Light» con morbidi riquadri in rilievo, rame e animati\nDevice Manager: un dispositivo in una stanza o funziona da solo non è più elencato due volte, con l'errore «ID dispositivo... non univoco» (#755)",
+        "es": "Widgets: nuevos temas «Aura Dark» y «Aura Light» con suaves baldosas en relieve, detalles cobrizos y fichas animadas\nGestor de dispositivos: un dispositivo cuyo estado es en una habitación o función por sí solo ya no aparece dos veces y aparece el error «El ID del dispositivo... no es único» (#755)",
+        "pl": "Widżety: nowe motywy „Aura Dark” i „Aura Light” z miękkimi podniesionymi płytkami, miedzianym akcentem i animowanymi płytkami\nMenedżer urządzeń: urządzenie, którego stan znajduje się w pomieszczeniu lub funkcji samodzielnie, nie jest już dwukrotnie wymienione, co zakończyło się błędem „Identyfikator urządzenia... nie jest unikalny” (#755)",
+        "uk": "Віджети: нові теми «Aura Dark» та «Aura Light» з м'якими піднятими плитками, мідним акцентом та анімованими плитками\nДиспетчер пристроїв: пристрій, стан якого знаходиться в кімнаті або функціонує самостійно, більше не вказано двічі, що закінчилося помилкою «Ідентифікатор пристрою... не унікальний» (#755)",
+        "zh-cn": "小工具：新主题 “Aura Dark” 和 “Aura Light”，带有柔和的凸起图块、铜色装饰和动画图块\n设备管理器：状态单独处于房间或功能中的设备不再列出两次，最后出现错误 “设备 ID... 不是唯一的” (#755)"
+      },
       "4.4.1": {
         "en": "Devices directly in `alias.0` (without a folder) are now shown in the GUI\nMoving, renaming or copying an \"Info\" device no longer changes the IDs of its states\nDevice editor: picking another alias takes its datapoint, and a failed save shows an error instead of loading forever (#748)\nRequires admin 7.6.20 or newer\nUpdated packages",
         "de": "Geräte direkt in `Alias.0` (ohne Ordner) werden jetzt im GUI angezeigt\nDas Verschieben, Umbenennen oder Kopieren von Info-Geräten ändert keine Statuskennungen mehr\nGeräteeditor: Ein anderes Alias nimmt seinen Datenpunkt und ein Fehler beim Speichern wird nicht ewig geladen (#748)\nBenötigt Admin 7.6.20 oder neuer\nNeue Pakete",
@@ -80,19 +93,6 @@
         "pl": "Lepsze wykrywanie urządzeń",
         "uk": "Краще виявлення пристроїв",
         "zh-cn": "更好的设备检测"
-      },
-      "4.2.5": {
-        "en": "A changed role of a datapoint is applied to its widget immediately, not only after an adapter restart\nPicking a hue for a white RGB lamp sets the full color, instead of staying white until the saturation is moved\nThe color circle of an RGB lamp tile is larger and no longer covered by the dimmer slider at 0",
-        "de": "Ein Datenpunkt ändert seine Rolle sofort, nicht erst nach einem Adapter-Neustart\nWenn Sie einen Farbton für eine weiße RGB-Lampe wählen, bleibt sie weiß, bis die Sättigung steigt\nDer Farbkreis einer RGB-Lampe ist größer und der Dimmerregler bei 0 ist weg.",
-        "ru": "Измененная роль точки данных применяется к виджету сразу, а не только после перезапуска адаптера\nПри выборе оттенка для белой RGB-лампы цвет переходит к полному цвету, а не к тому, чтобы оставаться белым до тех пор, пока насыщенность не изменится.\nЦветовой круг плитки лампы RGB больше и больше не покрывается ползунком диммера в точке 0",
-        "pt": "A função alterada de um datapoint é aplicada ao widget logo, não só após o reinício do adaptador\nEscolher um tom para uma lâmpada RGB define toda a cor, em vez de ficar branca até a saturação mudar\nO círculo colorido de uma lâmpada RGB é maior e não é mais coberto pelo dimmer em 0",
-        "nl": "Een gewijzigde rol van een datapunt wordt onmiddellijk toegepast op de widget, niet alleen nadat de adapter opnieuw is opgestart\nAls u een tint kiest voor een witte RGB-lamp, wordt de volledige kleur ingesteld, in plaats van wit te blijven totdat de verzadiging is verplaatst\nDe kleurencirkel van een RGB-lamptegel is groter en wordt niet langer bedekt door de dimmerschuifregelaar op 0",
-        "fr": "La modification du rôle d'un point de données est appliquée à son widget, et pas seulement après le redémarrage\nChoisir la teinte d'une lampe RVB blanche donne toute la couleur au lieu de rester blanche tant que la saturation\nLe cercle chromatique d'une lampe RGB est plus grand et n'est plus recouvert par le variateur à 0",
-        "it": "Un nuovo ruolo di datapoint viene applicato al widget subito, non solo dopo il riavvio\nScegliere una tonalità per una lampada RGB bianca imposta il colore pieno invece che la saturazione\nIl cerchio colorato di una lampada RGB è più grande e non è più coperto dal cursore a 0",
-        "es": "El cambio de rol de un punto de datos se aplica a su widget inmediatamente, no solo al reiniciar el adaptador\nElegir el tono de una lámpara RGB blanca establece todo el color, en lugar de permanecer en blanco hasta que la saturación\nEl círculo de color de una lámpara RGB es más grande y ya no lo cubre el regulador de intensidad en 0",
-        "pl": "Zmieniona rola punktu danych jest stosowana do widżetu natychmiast, nie tylko po ponownym uruchomieniu adaptera\nWybór odcienia dla białej lampy RGB ustawia pełny kolor, zamiast pozostawać biały, dopóki nasycenie nie zostanie przesunięte\nOkrąg kolorów płytki lampy RGB jest większy i nie jest już pokryty suwakiem ściemniacza o wartości 0",
-        "uk": "Змінена роль точки даних застосовується до його віджету негайно, а не тільки після перезавантаження адаптера\nВибір відтінку для білої RGB лампи встановлює повний колір, замість того, щоб залишатися білим, поки насиченість не буде переміщена\nКольорове коло плитки RGB світильника більше і більше не покривається повзунком диммера на 0",
-        "zh-cn": "更改后的数据点角色会立即应用于其控件，而不仅仅是在适配器重新启动之后\n为白色 RGB 灯选择一个色调来设置全彩，而不是在饱和度移动之前保持白色\nRGB 灯块的色圈更大，且不再被调光器滑块覆盖 0"
       }
     },
     "titleLang": {
