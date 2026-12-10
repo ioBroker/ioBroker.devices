@@ -135,6 +135,7 @@ import type {
     CustomWidgetWebComponent,
 } from '../../../packages/dm-widgets/src/index';
 import { WidgetGeneric, getTileStyles } from './Widgets/Generic';
+import { AURA_PIT_RESET, AURA_STAGGER, AuraPointerLight, isAuraTheme } from './auraTheme';
 
 interface CategoryProps {
     category: CategoryInfo;
@@ -350,6 +351,8 @@ function renderCategoryRow(
                 display: 'grid',
                 gridTemplateColumns: categoryGridColumns,
                 gap: 1.5,
+                // Position of each tile for the staggered entrance of the Aura themes
+                ...AURA_STAGGER,
             }}
         >
             {run.map(item => render(item, true))}
@@ -392,6 +395,16 @@ function mapWithCategoryRows(
 
     return nodes;
 }
+
+/**
+ * The copy of a tile that follows the pointer while it is dragged. It is mounted when the drag
+ * starts, so without this it would play the entrance of the Aura themes under the pointer.
+ */
+const DRAG_OVERLAY_SX = {
+    opacity: 0.85,
+    pointerEvents: 'none',
+    '&, & *, & *::before, & *::after': { animation: 'none !important' },
+} as const;
 
 /** Thin wrapper so each grid cell is a valid droppable/draggable for dnd-kit */
 function SortableItem(props: {
@@ -536,6 +549,8 @@ function DroppableSlot(props: {
                 display: 'grid',
                 gridTemplateColumns: gridColumns,
                 gap: 1.5,
+                // Position of each tile for the staggered entrance of the Aura themes
+                ...AURA_STAGGER,
                 padding: showFrame ? 1 : 0,
                 borderRadius: 2,
                 minHeight: showFrame ? (isEmpty ? 56 : 'auto') : 0,
@@ -799,6 +814,8 @@ function SortableGrid(props: {
                     gridTemplateColumns: category.gridColumns,
                     gridAutoFlow: autoFlow,
                     gap: 1.5,
+                    // Position of each tile for the staggered entrance of the Aura themes
+                    ...AURA_STAGGER,
                 }}
             >
                 {mapWithCategoryRows(orderedItems, category.categoryGridColumns, (item, inRow) => {
@@ -875,6 +892,8 @@ function SortableGrid(props: {
                         gridTemplateColumns: category.gridColumns,
                         gridAutoFlow: autoFlow,
                         gap: 1.5,
+                        // Position of each tile for the staggered entrance of the Aura themes
+                        ...AURA_STAGGER,
                     }}
                 >
                     {(() => {
@@ -995,9 +1014,7 @@ function SortableGrid(props: {
                 </Box>
             </SortableContext>
             <DragOverlay dropAnimation={null}>
-                {activeItem ? (
-                    <Box sx={{ opacity: 0.85, pointerEvents: 'none' }}>{renderContent(activeItem)}</Box>
-                ) : null}
+                {activeItem ? <Box sx={DRAG_OVERLAY_SX}>{renderContent(activeItem)}</Box> : null}
             </DragOverlay>
         </DndContext>
     );
@@ -1040,6 +1057,8 @@ function GroupSortableGrid(props: {
                     gridTemplateColumns: category.gridColumns,
                     gridAutoFlow: autoFlow,
                     gap: 1.5,
+                    // Position of each tile for the staggered entrance of the Aura themes
+                    ...AURA_STAGGER,
                 }}
             >
                 {items.map(item => {
@@ -1068,6 +1087,8 @@ function GroupSortableGrid(props: {
                     gridTemplateColumns: category.gridColumns,
                     gridAutoFlow: autoFlow,
                     gap: 1.5,
+                    // Position of each tile for the staggered entrance of the Aura themes
+                    ...AURA_STAGGER,
                 }}
             >
                 {items.map(item => {
@@ -1425,6 +1446,8 @@ function GroupedContent(props: {
                             categoryItems.length > 1 ? category.categoryGridColumns : category.gridColumns,
                         gridAutoFlow: 'dense',
                         gap: 1.5,
+                        // Position of each tile for the staggered entrance of the Aura themes
+                        ...AURA_STAGGER,
                         mb: 2,
                     }}
                 >
@@ -1607,9 +1630,7 @@ function GroupedContent(props: {
         >
             {groupContent}
             <DragOverlay dropAnimation={null}>
-                {activeItem ? (
-                    <Box sx={{ opacity: 0.85, pointerEvents: 'none' }}>{renderOverlayContent(activeItem)}</Box>
-                ) : null}
+                {activeItem ? <Box sx={DRAG_OVERLAY_SX}>{renderOverlayContent(activeItem)}</Box> : null}
             </DragOverlay>
         </DndContext>
     );
@@ -1811,7 +1832,20 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         }
     }
 
+    /** Light and tilt of the Aura tile under the mouse */
+    private auraLight = new AuraPointerLight();
+
+    private onAuraPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
+        this.auraLight.move(e.nativeEvent, e.currentTarget);
+    };
+
+    private onAuraPointerLeave = (): void => {
+        this.auraLight.reset();
+    };
+
     private onScroll = (): void => {
+        // The tile under the mouse moved away from where it was measured
+        this.auraLight.reset();
         if (this.scrollSaveTimer) {
             clearTimeout(this.scrollSaveTimer);
         }
@@ -3099,6 +3133,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                     ...(tileImage
                         ? {
                               '&::before': {
+                                  // The Aura entrance draws its dimple on ::before as well
+                                  ...AURA_PIT_RESET,
                                   content: '""',
                                   position: 'absolute',
                                   inset: 0,
@@ -3787,14 +3823,18 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                     <Box
                         ref={this.scrollRef}
                         onScroll={this.onScroll}
-                        sx={{
+                        onPointerMove={this.onAuraPointerMove}
+                        onPointerLeave={this.onAuraPointerLeave}
+                        sx={theme => ({
                             flex: 1,
                             overflow: 'auto',
-                            p: 1,
+                            // Aura tiles throw their shadow outside the tile; the scroll area clips at its
+                            // padding, so the tiles along the edge need a little more room
+                            p: isAuraTheme(theme) ? 1.5 : 1,
                             pt: hasHeader ? 0.5 : 2,
                             position: 'relative',
                             zIndex: 1,
-                        }}
+                        })}
                     >
                         {widgetGroups?.length ? (
                             <GroupedContent

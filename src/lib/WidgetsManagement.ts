@@ -135,8 +135,17 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     /** IDs collected from enum members only */
     private enumMemberIds: string[] = [];
     private idsInEnums: string[] = [];
-    /** All detected devices */
+    /**
+     * All detected devices, one per ID that was detected. Two of them can be the same device (#755):
+     * see `uniqueDevices`, which everything that hands devices out goes through.
+     */
     private allDevices: DevicesPatternControl[] = [];
+    /**
+     * The ID each device in `allDevices` was detected from. It is not always the `storeId`: a state
+     * that sits in a room on its own is detected as the device of its alias channel. Kept apart from
+     * the device, which goes to the GUI as it is.
+     */
+    private detectedFrom = new WeakMap<DevicesPatternControl, string>();
     /** Only devices with `common.custom[namespace].enabled === true` */
     private enabledDevices: DevicesPatternControl[] = [];
     private loaded: Promise<void> | null = null;
@@ -538,6 +547,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
                     this.resolveChannelId(d);
                     if (d.storeId) {
                         this.addUserAddedStates(d);
+                        this.detectedFrom.set(d, id);
                         result.push(d);
                         break; // ignore "smaller" devices
                     }
@@ -549,14 +559,39 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     }
 
     /**
-     * Remove devices from allDevices whose channelId matches any of the given IDs.
+     * Remove the devices that are stored under, or were detected from, any of the given IDs.
+     *
+     * Matching the `storeId` alone missed a device detected from a state in a room: its `storeId`
+     * is the channel, so taking the state out of the room left it behind, and putting it back
+     * added another copy each time.
      */
     private removeDevicesForChannelIds(channelIds: string[]): void {
         if (!channelIds.length) {
             return;
         }
         const set = new Set(channelIds);
-        this.allDevices = this.allDevices.filter(d => !set.has(d.storeId));
+        this.allDevices = this.allDevices.filter(d => !set.has(d.storeId) && !set.has(this.detectedFrom.get(d) ?? ''));
+    }
+
+    /**
+     * One device per `storeId`, in the order of `allDevices`.
+     *
+     * The same device is detected twice when its alias channel is scanned and one of its states is
+     * in a room or a function on its own (#755): both resolve to the channel. The Device Manager
+     * refuses a second card with the same ID, throws on every load and keeps the adapter busy. The
+     * detection from the channel itself wins: it sees every datapoint of the channel in the type
+     * pattern, while the one from the state lists some of them only as added states.
+     */
+    private uniqueDevices(devices: DevicesPatternControl[]): DevicesPatternControl[] {
+        const fromItself = (d: DevicesPatternControl): boolean => this.detectedFrom.get(d) === d.storeId;
+        const kept = new Map<string, DevicesPatternControl>();
+        for (const device of devices) {
+            const other = kept.get(device.storeId);
+            if (!other || (fromItself(device) && !fromItself(other))) {
+                kept.set(device.storeId, device);
+            }
+        }
+        return devices.filter(d => kept.get(d.storeId) === d);
     }
 
     private findIdInEnums(lookForId: string): string {
@@ -608,7 +643,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     private rebuildEnabledDevices(): boolean {
         const customKey = this.adapter.namespace;
         const oldEnabledDevices = JSON.stringify(this.enabledDevices);
-        this.enabledDevices = this.allDevices.filter(
+        this.enabledDevices = this.uniqueDevices(this.allDevices).filter(
             d => d.storeId && this.objects[d.storeId]?.common?.custom?.[customKey]?.enabled,
         );
 
@@ -925,7 +960,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
         }
         await this.loaded;
         const result: { device: DevicesPatternControl; obj: ioBroker.Object }[] = [];
-        for (const device of this.allDevices) {
+        for (const device of this.uniqueDevices(this.allDevices)) {
             const obj = this.objects[device.storeId];
             if (obj) {
                 result.push({ device, obj });

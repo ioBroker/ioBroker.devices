@@ -59,6 +59,20 @@ import type StateContext from '../StateContext';
 import { normalizeColor } from '../Utils';
 import { AclContext } from '../AclContext';
 import type { AclLevel } from '../acl';
+import {
+    AURA_CONTENT_DELAY,
+    AURA_RADIUS,
+    AURA_TILE_DELAY,
+    auraConcave,
+    auraConvex,
+    auraEmerge,
+    auraEmergeIn,
+    auraPit,
+    auraRaised,
+    auraSunken,
+    getAuraTokens,
+    isAuraTheme,
+} from '../auraTheme';
 import ChartDialog, { type ChartLineType, type SmoothingWindow, type SmoothingMethod, smoothData } from './ChartDialog';
 
 /** Generic settings used by WidgetGeneric base class */
@@ -418,6 +432,116 @@ export function getTileStyles(
     // The corner light belongs to the raised look; a flat surface must not carry a lit rim
     const cornerLight = (strength: number): Record<string, unknown> =>
         tileStyle === 'flat' ? {} : getPanelCornerLight(theme, strength);
+
+    /**
+     * "Aura": every tile is a soft panel pressed out of the page material — a convex surface, a
+     * white rim along its lit edge and a double shadow (light up-left, dark down-right). Unlike the
+     * other presets the depth comes from an OUTER shadow, so {@link WidgetGeneric.getStyleCompact}
+     * lets the wrapper of an Aura tile overflow; the tile still clips its own content.
+     *
+     * A device that is on keeps the panel and gets a copper wash from the left plus a copper rim,
+     * the way a lamp would warm the surface it stands on. A widget colour replaces the copper; a
+     * colour set for the idle state only tints the panel faintly.
+     */
+    if (isAuraTheme(theme)) {
+        const t = getAuraTokens(isDark ? 'dark' : 'light');
+        let panel: string;
+        if (tileStyle === 'flat') {
+            panel = theme.palette.background.paper;
+        } else if (tileStyle === 'glass') {
+            // Built from the stops: `alpha()` cannot take the whole gradient
+            panel = `linear-gradient(145deg, ${alpha(t.high, 0.55)}, ${alpha(t.low, 0.55)})`;
+        } else {
+            panel = auraConvex(t);
+        }
+        // The designed copper wash for the default accent; a colour of the widget mixes its own
+        const wash = accentColor ? alpha(accentColor, isDark ? 0.24 : 0.2) : t.wash;
+        const surface = isActive
+            ? `linear-gradient(105deg, ${wash}, transparent 62%), ${panel}`
+            : inactiveColor
+              ? `linear-gradient(145deg, ${alpha(inactiveColor, isDark ? 0.16 : 0.14)}, transparent 60%), ${panel}`
+              : panel;
+
+        let borderColor = t.edge;
+        if (isActive) {
+            borderColor = alpha(accent, isDark ? 0.3 : 0.35);
+        } else if (inactiveColor) {
+            borderColor = alpha(inactiveColor, 0.3);
+        }
+
+        return {
+            borderRadius: AURA_RADIUS,
+            boxSizing: 'border-box',
+            padding: theme.spacing(2),
+            transition: 'transform 0.24s ease, box-shadow 0.24s ease, background 0.3s, border-color 0.3s',
+            background: surface,
+            border: `1px solid ${borderColor}`,
+            // `flat` drops the lit rim on top, the shape still comes from the two shadows
+            boxShadow: tileStyle === 'flat' ? `-4px -4px 9px ${t.lift}, 5px 6px 12px ${t.drop}` : auraRaised(t, 'sm'),
+            ...glassExtras,
+            // Marks the tile for `AuraPointerLight`, which moves the light and the tilt below
+            '--wm-aura-tile': '1',
+            // Own stacking context: the light on `::after` sits at z-index -1, above the panel
+            // and below the content, instead of covering the icon and the label
+            isolation: 'isolate',
+            '&::after': {
+                content: '""',
+                position: 'absolute',
+                inset: 0,
+                zIndex: -1,
+                borderRadius: 'inherit',
+                pointerEvents: 'none',
+                background: `radial-gradient(ellipse at var(--wm-light-x, 20%) var(--wm-light-y, 8%), ${t.glint}, transparent 56%)`,
+                opacity: 0,
+                transition: 'opacity 0.27s',
+            },
+            // Only for a real pointer — on a touch screen the hover state sticks to the last tile tapped
+            '@media (hover: hover) and (pointer: fine)': {
+                '&:hover::after': { opacity: 1 },
+            },
+            // The panel leans towards the pointer. Not while it is pressed: then the press
+            // feedback below (or a widget's own `&:active`) decides.
+            '@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)': {
+                '&:hover:not(:active)': {
+                    transform:
+                        'perspective(780px) translateY(-2px) rotateX(var(--wm-tilt-x, 0deg)) rotateY(var(--wm-tilt-y, 0deg))',
+                },
+            },
+            // Entrance: the panel grows out of a dimple (`::before`), then the content fades in
+            '@media (prefers-reduced-motion: no-preference)': {
+                animation: `${auraEmerge} 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) backwards`,
+                animationDelay: AURA_TILE_DELAY,
+                '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    left: '50%',
+                    top: '50%',
+                    width: 50,
+                    height: 50,
+                    margin: '-25px',
+                    borderRadius: '50%',
+                    zIndex: 4,
+                    pointerEvents: 'none',
+                    background: auraConcave(t),
+                    boxShadow: `${auraSunken(t)}, inset 0 0 0 1px ${alpha(t.hot, 0.18)}`,
+                    animation: `${auraPit} 0.95s cubic-bezier(0.3, 0.7, 0.3, 1) both`,
+                    animationDelay: AURA_TILE_DELAY,
+                },
+                // `:where()` keeps this at the specificity of nothing, so a child with an
+                // animation of its own (a spinner, a pulsing sensor) keeps it
+                ':where(&) > *': {
+                    animation: `${auraEmergeIn} 0.5s ease-out backwards`,
+                    animationDelay: AURA_CONTENT_DELAY,
+                },
+                // The badges (battery, error, settings) sit next to the tile, not in it
+                [`& ~ .${TILE_INDICATORS_CLASS}`]: {
+                    animation: `${auraEmergeIn} 0.5s ease-out backwards`,
+                    animationDelay: AURA_CONTENT_DELAY,
+                },
+            },
+            ...(interactive ? { '&:active': { transform: 'scale(0.982)' } } : {}),
+        };
+    }
 
     // Neumorphic styling for styling-grey theme
     if (isNeumorphicTheme(theme)) {
@@ -2894,13 +3018,17 @@ export class WidgetGeneric<
             borderRadius = TECH_BLUE_RADIUS;
         } else if (isCleanLightTheme(theme)) {
             borderRadius = CLEAN_LIGHT_RADIUS;
+        } else if (isAuraTheme(theme)) {
+            borderRadius = AURA_RADIUS;
         }
         // Must match the tile's own radius — the wrapper clips it, and a wider clip leaves the
         // corners of the lit outline squared off.
         return {
             position: 'relative',
             containerType: 'inline-size',
-            overflow: 'hidden',
+            // Aura builds its depth from a shadow OUTSIDE the tile, which the clip would cut off.
+            // The tile itself still clips its content, so nothing else gets out.
+            overflow: isAuraTheme(theme) ? 'visible' : 'hidden',
             borderRadius,
         };
     }

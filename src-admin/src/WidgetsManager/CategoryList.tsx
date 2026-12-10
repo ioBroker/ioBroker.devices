@@ -38,6 +38,7 @@ import {
 } from './acl';
 import ViewAsSelect from './ViewAsSelect';
 import { CUSTOM_WIDGET_CONFIGS, getConfigDefault } from './CustomWidgetConfigs';
+import { AURA_FONT_FAMILY, getAuraComponents, getAuraTokens } from './auraTheme';
 import { autoGroupItems, flattenGroups, moveWidgetToGroup, stripCollapsed, type WidgetGroup } from './groupUtils';
 import CategoryListDialogs from './CategoryListDialogs';
 import WidgetGeneric, { resolveTranslated } from './Widgets/Generic';
@@ -193,6 +194,14 @@ interface WmThemePreset {
     textPrimary: string;
     textSecondary: string;
     textDisabled: string;
+    /** Status colours, when the preset has its own (MUI defaults otherwise) */
+    error?: string;
+    warning?: string;
+    success?: string;
+    /** Font stack, when it differs from {@link WM_FONT_FAMILY} */
+    fontFamily?: string;
+    /** `shape.borderRadius` of inputs, cards and web components (MUI default 4 otherwise) */
+    borderRadius?: number;
 }
 
 // Default GUI background: pure black for dark themes, pure white for light. If the user
@@ -279,6 +288,39 @@ const WM_THEME_PRESETS: Record<string, WmThemePreset> = {
         textPrimary: '#e8e8e8',
         textSecondary: 'rgba(232,232,232,0.55)',
         textDisabled: 'rgba(232,232,232,0.35)',
+    },
+    // Soft neumorphic panels with a copper accent (see auraTheme.ts). Page and tiles are one
+    // material; the tiles stand out by their shadow, not by a different colour. The paper colour
+    // is the middle of the convex gradient the tiles are painted with.
+    auraDark: {
+        mode: 'dark',
+        primary: getAuraTokens('dark').accent,
+        secondary: getAuraTokens('dark').aqua,
+        bgDefault: getAuraTokens('dark').base,
+        bgPaper: '#1e232b',
+        textPrimary: getAuraTokens('dark').ink,
+        textSecondary: getAuraTokens('dark').muted,
+        textDisabled: getAuraTokens('dark').symbol,
+        error: getAuraTokens('dark').bad,
+        warning: getAuraTokens('dark').warn,
+        success: getAuraTokens('dark').good,
+        fontFamily: AURA_FONT_FAMILY,
+        borderRadius: 12,
+    },
+    auraLight: {
+        mode: 'light',
+        primary: getAuraTokens('light').accent,
+        secondary: getAuraTokens('light').aqua,
+        bgDefault: getAuraTokens('light').base,
+        bgPaper: '#eceff2',
+        textPrimary: getAuraTokens('light').ink,
+        textSecondary: getAuraTokens('light').muted,
+        textDisabled: getAuraTokens('light').symbol,
+        error: getAuraTokens('light').bad,
+        warning: getAuraTokens('light').warn,
+        success: getAuraTokens('light').good,
+        fontFamily: AURA_FONT_FAMILY,
+        borderRadius: 12,
     },
 };
 
@@ -514,6 +556,8 @@ const PRESET_COMPONENTS: Record<string, ThemeOptions['components']> = {
     techBlue: TECH_BLUE_COMPONENTS,
     cleanLight: CLEAN_LIGHT_COMPONENTS,
     'styling-grey': STYLING_GREY_COMPONENTS,
+    auraDark: getAuraComponents('dark'),
+    auraLight: getAuraComponents('light'),
 };
 
 /** The root category has no object of its own — its settings live in `guiConfig.root`. */
@@ -2525,8 +2569,12 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                         secondary: preset.textSecondary,
                         disabled: preset.textDisabled,
                     },
+                    ...(preset.error ? { error: { main: preset.error } } : {}),
+                    ...(preset.warning ? { warning: { main: preset.warning } } : {}),
+                    ...(preset.success ? { success: { main: preset.success } } : {}),
                 },
-                typography: { fontFamily: WM_FONT_FAMILY },
+                typography: { fontFamily: preset.fontFamily || WM_FONT_FAMILY },
+                ...(preset.borderRadius ? { shape: { borderRadius: preset.borderRadius } } : {}),
                 ...(PRESET_COMPONENTS[resolvedThemeId] ? { components: PRESET_COMPONENTS[resolvedThemeId] } : {}),
             });
             // Store preset ID on theme so widgets can detect styling variants

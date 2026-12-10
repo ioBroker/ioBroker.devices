@@ -136,6 +136,10 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Widgets: new themes "Aura Dark" and "Aura Light" with soft raised tiles, a copper accent and animated tiles
+* (@GermanBluefox) Device Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error "Device ID … is not unique" (#755)
+
 ### 4.4.1 (2026-12-06)
 * (@GermanBluefox) Devices directly in `alias.0` (without a folder) are now shown in the GUI
 * (@GermanBluefox) Moving, renaming or copying an "Info" device no longer changes the IDs of its states

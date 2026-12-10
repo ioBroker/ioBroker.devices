@@ -41,7 +41,9 @@ export type WmThemeId =
     | 'blueDark'
     | 'techBlue'
     | 'cleanLight'
-    | 'styling-grey';
+    | 'styling-grey'
+    | 'auraDark'
+    | 'auraLight';
 
 export interface CategorySettings {
     /** View permissions of this category (see WidgetsManager/PERMISSIONS.md) */
@@ -767,6 +769,8 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                             <MenuItem value="techBlue">{I18n.t('wm_theme_techBlue')}</MenuItem>
                             <MenuItem value="cleanLight">{I18n.t('wm_theme_cleanLight')}</MenuItem>
                             <MenuItem value="styling-grey">{I18n.t('wm_theme_styling-grey')}</MenuItem>
+                            <MenuItem value="auraDark">{I18n.t('wm_theme_auraDark')}</MenuItem>
+                            <MenuItem value="auraLight">{I18n.t('wm_theme_auraLight')}</MenuItem>
                         </TextField>
                     ) : null}
 
