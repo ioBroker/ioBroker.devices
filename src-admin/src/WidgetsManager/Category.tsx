@@ -15,7 +15,6 @@ import {
     Lightbulb,
     LightbulbOutlined,
     LocalFireDepartment,
-    MeetingRoom,
     PlayArrow,
     SensorDoor,
     SensorWindow,
@@ -140,6 +139,7 @@ import type {
 import { WidgetGeneric, getTileStyles } from './Widgets/Generic';
 import { AURA_PIT_RESET, AURA_STAGGER, AuraPointerLight, isAuraTheme } from './auraTheme';
 import { IOBROKER_DISPLAY_FONT, getIoBrokerTokens, isIoBrokerPreset } from './iobrokerTheme';
+import { RoomIcon, getRoomColor, getRoomLook, isOwnRoomIcon } from './roomIcons';
 
 interface CategoryProps {
     category: CategoryInfo;
@@ -3227,6 +3227,52 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     }
 
     /**
+     * The symbol of a room. A picture, file or emoji that the user picked stays; otherwise the room
+     * gets the modern line symbol of its kind, found from its name and ID. The dated inline SVGs
+     * that the admin offers for rooms give way to it too. Draws in `currentColor`.
+     */
+    private renderRoomSymbol(
+        categoryId: string | number,
+        icon: string | null | undefined,
+        size: number,
+        color?: string,
+    ): React.JSX.Element {
+        if (icon && isOwnRoomIcon(icon)) {
+            return (
+                <Icon
+                    src={icon}
+                    style={{ width: size, height: size, flexShrink: 0, color: color || undefined }}
+                    // Emoji icons are rendered by `Icon` as a span with a hard-coded `marginTop: -8`
+                    styleUTF8={{ marginTop: 0, height: 'auto', lineHeight: 1, fontSize: size }}
+                />
+            );
+        }
+        const look = getRoomLook(this.state.names[categoryId], categoryId);
+        if (!look && icon) {
+            // An inline SVG of the user's own for a room of no known kind
+            return (
+                <Icon
+                    src={icon}
+                    style={{ width: size, height: size, flexShrink: 0, color: color || undefined }}
+                />
+            );
+        }
+        return (
+            <RoomIcon
+                icon={look?.icon || 'house'}
+                size={size}
+                color={color}
+            />
+        );
+    }
+
+    /** Colour of a room without a colour of its own in the ioBroker themes: the hue of its kind */
+    private getRoomKindColor(categoryId: string | number, mode: 'dark' | 'light'): string | undefined {
+        const look = getRoomLook(this.state.names[categoryId], categoryId);
+        return look ? getRoomColor(look, mode) : undefined;
+    }
+
+    /**
      * A room as a card (ioBroker themes): its symbol on a plate in the room colour, dots for what
      * needs a look (open window, motion, weak battery), the name and one line of state below.
      */
@@ -3320,7 +3366,10 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                     <Box
                         sx={theme => {
-                            const c = tileColor || theme.palette.primary.main;
+                            const c =
+                                tileColor ||
+                                this.getRoomKindColor(category.id, theme.palette.mode === 'dark' ? 'dark' : 'light') ||
+                                theme.palette.primary.main;
                             return {
                                 width: 44,
                                 height: 44,
@@ -3333,15 +3382,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                             };
                         }}
                     >
-                        {icon ? (
-                            <Icon
-                                src={icon}
-                                style={{ width: 22, height: 22, color: tileColor || undefined }}
-                                styleUTF8={{ marginTop: 0, height: 'auto', lineHeight: 1, fontSize: 22 }}
-                            />
-                        ) : (
-                            <MeetingRoom sx={{ fontSize: 22 }} />
-                        )}
+                        {this.renderRoomSymbol(category.id, icon, 22)}
                     </Box>
                     {dots.length ? (
                         <Box sx={{ display: 'flex', gap: '4px', pt: 0.5 }}>
@@ -3535,35 +3576,12 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         };
                     }}
                 >
-                    {icon ? (
-                        <Icon
-                            src={icon}
-                            style={{
-                                width: Math.round(24 * scale),
-                                height: Math.round(24 * scale),
-                                flexShrink: 0,
-                                color: tileColor || undefined,
-                            }}
-                            // Emoji icons (e.g. the ⭐ of the favourites category) are rendered by
-                            // `Icon` as a span with a hard-coded `marginTop: -8`, which pushes the
-                            // glyph off the centre of the badge. Reset it and let the font size do
-                            // the sizing instead of the fixed height.
-                            styleUTF8={{
-                                marginTop: 0,
-                                height: 'auto',
-                                lineHeight: 1,
-                                fontSize: Math.round(24 * scale),
-                            }}
-                        />
-                    ) : (
-                        <MeetingRoom
-                            sx={theme => ({
-                                fontSize: Math.round(24 * scale),
-                                color: tileColor || theme.palette.primary.main,
-                                flexShrink: 0,
-                            })}
-                        />
-                    )}
+                    <Box
+                        component="span"
+                        sx={theme => ({ display: 'flex', color: tileColor || theme.palette.primary.main })}
+                    >
+                        {this.renderRoomSymbol(category.id, icon, Math.round(24 * scale), tileColor || undefined)}
+                    </Box>
                 </Box>
 
                 <Box sx={{ flex: 1, minWidth: 0, position: 'relative', zIndex: 1 }}>
@@ -4109,20 +4127,31 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                     <ArrowBack sx={{ color: catColor || undefined, fontSize: 24 }} />
                                     {(() => {
                                         const headerIcon = this.state.icons[this.props.category.id];
-                                        return headerIcon ? (
-                                            <Icon
-                                                src={headerIcon}
-                                                style={{ width: 28, height: 28, color: catColor || undefined }}
-                                                // Emoji icons are rendered by `Icon` as a span with a
-                                                // hard-coded `marginTop: -8`, lifting the glyph off
-                                                // the header baseline.
-                                                styleUTF8={{
-                                                    marginTop: 0,
-                                                    height: 'auto',
-                                                    lineHeight: 1,
-                                                    fontSize: 28,
-                                                }}
-                                            />
+                                        // The modern symbol in the ioBroker themes; the classic looks
+                                        // keep a header without a symbol when the room has no icon
+                                        return headerIcon || this.iobLook ? (
+                                            <Box
+                                                component="span"
+                                                sx={theme => ({
+                                                    display: 'flex',
+                                                    color:
+                                                        catColor ||
+                                                        (this.iobLook
+                                                            ? this.getRoomKindColor(
+                                                                  this.props.category.id,
+                                                                  theme.palette.mode === 'dark' ? 'dark' : 'light',
+                                                              )
+                                                            : undefined) ||
+                                                        'inherit',
+                                                })}
+                                            >
+                                                {this.renderRoomSymbol(
+                                                    this.props.category.id,
+                                                    headerIcon,
+                                                    28,
+                                                    catColor || undefined,
+                                                )}
+                                            </Box>
                                         ) : null;
                                     })()}
                                     <Typography
