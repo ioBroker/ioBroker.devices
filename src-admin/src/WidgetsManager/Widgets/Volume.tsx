@@ -26,6 +26,9 @@ interface WidgetVolumeState extends WidgetGenericState {
 }
 
 export class WidgetVolume extends WidgetGeneric<WidgetVolumeState, SliderWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly actualId: string | null;
     private readonly muteSetId: string | null;

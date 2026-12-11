@@ -36,6 +36,9 @@ interface WidgetInfoState extends WidgetGenericState {
 }
 
 export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     static override getConfigSchema(): { name: string; schema: ConfigItemPanel } {
         return {
             name: 'Info',
@@ -170,8 +173,7 @@ export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
     // --- Tile status (below name, 1x1 only — value like Humidity shows "65%") ---
 
     protected renderTileStatus(): React.JSX.Element | null {
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
 

@@ -4,6 +4,7 @@ import { PowerSettingsNew } from '@mui/icons-material';
 import { I18n } from '@iobroker/gui-components';
 
 import WidgetGeneric, { type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import { IobSegmented } from './iobControls';
 
 interface WidgetSwitchState extends WidgetGenericState {
     isOn: boolean;
@@ -101,6 +102,30 @@ export class WidgetSwitch extends WidgetGeneric<WidgetSwitchState> {
             >
                 {isOn ? I18n.t('wm_On') : I18n.t('wm_Off')}
             </Typography>
+        );
+    }
+
+    /** Off / On, the "on" half in the colour of the device kind (ioBroker themes, 2×1) */
+    protected renderTileControls(): React.JSX.Element | null {
+        if (!this.setId) {
+            return null;
+        }
+        return (
+            <IobSegmented
+                value={this.state.isOn ? 'on' : 'off'}
+                options={[
+                    { value: 'off', label: I18n.t('wm_Off') },
+                    { value: 'on', label: I18n.t('wm_On') },
+                ]}
+                accent={this.getAccentColor()}
+                accentValue="on"
+                disabled={this.isReadOnly}
+                onChange={value => {
+                    if ((value === 'on') !== this.state.isOn) {
+                        this.toggle();
+                    }
+                }}
+            />
         );
     }
 

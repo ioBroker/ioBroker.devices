@@ -37,6 +37,7 @@ import WidgetGeneric, {
     type WidgetGenericProps,
     type WidgetGenericState,
 } from './Generic';
+import { IobButtonRow } from './iobControls';
 import ClimateArc from './ClimateArc';
 import { parseCommonStates, stateKeyToValue } from './commonStates';
 import TouchSafeSlider from './TouchSafeSlider';
@@ -92,6 +93,9 @@ interface WidgetThermostatState extends WidgetGenericState {
 }
 
 export class WidgetThermostat extends WidgetGeneric<WidgetThermostatState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setIds: SetpointIds;
     private readonly dual: boolean;
     /** The setpoint a single-thumb dial follows; null once the dial carries two */
@@ -754,6 +758,61 @@ export class WidgetThermostat extends WidgetGeneric<WidgetThermostatState> {
         );
     }
 
+    /** Big value of the ioBroker frame: the measured temperature, else the setpoint */
+    protected renderTileValue(): React.ReactNode {
+        const t = this.state.actualTemp ?? this.displaySetpoint;
+        return t === null ? null : WidgetThermostat.formatTemp(t, this.props.stateContext.isFloatComma);
+    }
+
+    /** Row of the ioBroker frame (2×1): −, the setpoint, + */
+    protected renderTileControls(): React.JSX.Element | null {
+        const kind = this.dialKind;
+        if (!kind || this.hasNoWritableSetpoint) {
+            return null;
+        }
+        const { step } = this.state.range;
+        const setpoint = this.setpointValue(kind);
+        const disabled = this.isSetpointReadOnly(kind);
+        return (
+            <IobButtonRow
+                accent={this.getAccentColor()}
+                buttons={[
+                    {
+                        key: 'minus',
+                        label: <Remove />,
+                        ariaLabel: `${I18n.t('wm_Set temperature')} −`,
+                        onClick: () => this.adjustTemp(-step),
+                        disabled,
+                        width: 44,
+                    },
+                    {
+                        key: 'plus',
+                        label: <Add />,
+                        ariaLabel: `${I18n.t('wm_Set temperature')} +`,
+                        onClick: () => this.adjustTemp(step),
+                        disabled,
+                        highlight: true,
+                        width: 44,
+                    },
+                ]}
+                middle={{
+                    index: 1,
+                    content: (
+                        <>
+                            {I18n.t('wm_Set temperature')}
+                            <Box
+                                component="span"
+                                sx={{ fontSize: 15, fontWeight: 700, color: this.getAccentColor() || 'text.primary' }}
+                            >
+                                {WidgetThermostat.formatTemp(setpoint, this.props.stateContext.isFloatComma)}
+                            </Box>
+                        </>
+                    ),
+                }}
+            />
+        );
+    }
+
     protected isTileActive(): boolean {
         return (
             this.state.setTemp != null ||
@@ -793,8 +852,7 @@ export class WidgetThermostat extends WidgetGeneric<WidgetThermostatState> {
     protected renderTileStatus(): React.JSX.Element | null {
         // Every layout but the 1x1 shows the same content through renderTileAction — rendering it
         // here as well printed it twice on one tile.
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
 

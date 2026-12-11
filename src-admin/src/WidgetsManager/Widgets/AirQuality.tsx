@@ -122,6 +122,9 @@ interface WidgetAirQualityState extends WidgetGenericState {
 }
 
 export class WidgetAirQuality extends WidgetGeneric<WidgetAirQualityState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     static override getConfigSchema(): { name: string; schema: ConfigItemPanel } {
         return {
             name: 'wm_Air quality',
@@ -522,8 +525,7 @@ export class WidgetAirQuality extends WidgetGeneric<WidgetAirQualityState> {
     protected renderTileStatus(): React.JSX.Element | null {
         // Every layout but the 1x1 shows the reading through renderTileAction — rendering it here as
         // well would print it twice on one tile.
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
         return this.renderAqiFace('caption');

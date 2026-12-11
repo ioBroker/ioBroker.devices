@@ -97,6 +97,9 @@ interface WidgetSliderState extends WidgetGenericState {
 }
 
 export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly actualId: string | null;
 

@@ -2153,6 +2153,50 @@ export class WidgetGeneric<
     }
 
     /**
+     * Widgets that draw their own tile set this to use the frame of this class in the ioBroker
+     * themes instead (see {@link usesIoBrokerFrame}). Widgets without a frame of their own use it
+     * anyway; content widgets (camera, weather, clock …) keep their own drawing.
+     */
+    static iobFrame = false;
+
+    /** True while the widget GUI shows one of the ioBroker themes */
+    protected get iobLook(): boolean {
+        const ctx = this.props.stateContext as unknown as StateContext | undefined;
+        return !!ctx && isIoBrokerPreset(ctx.wmPreset);
+    }
+
+    /**
+     * Whether this tile is drawn with the shared frame of the ioBroker themes: symbol on a plate,
+     * name, status, a big value and a row of controls, the same for every kind of device.
+     */
+    protected usesIoBrokerFrame(): boolean {
+        if (!this.iobLook) {
+            return false;
+        }
+        const Widget = this.constructor as typeof WidgetGeneric;
+        return Widget.iobFrame || Widget.prototype.renderCompact === WidgetGeneric.prototype.renderCompact;
+    }
+
+    /**
+     * The big value of the ioBroker frame (28px): brightness, position, temperature. Shown on the
+     * right of the 2×1 tile and above the name of the 1×1 tile. `null` = the tile has none.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected renderTileValue(): React.ReactNode {
+        return null;
+    }
+
+    /**
+     * Row of controls at the bottom of the 2×1 and 2×2 tile of the ioBroker frame: on/off, a bar to
+     * dim, up/stop/down, −/+ … Its buttons must stop the click from reaching the tile.
+     * `null` = the tile shows `renderTileAction` in its header instead.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected renderTileControls(): React.JSX.Element | null {
+        return null;
+    }
+
+    /**
      * Whether the values of the tile go into its status line. True for 1×1 and 1×½; the wide sizes
      * show them through `renderTileAction` instead.
      */
@@ -3491,6 +3535,218 @@ export class WidgetGeneric<
         );
     }
 
+    /** Big value of the ioBroker frame, in the type scale of the brand: 28px bold, even digits */
+    private renderIobValue(align: 'left' | 'right'): React.JSX.Element | null {
+        const value = this.renderTileValue();
+        if (value === null || value === undefined || value === false) {
+            return null;
+        }
+        return (
+            <Typography
+                component="div"
+                sx={{
+                    fontSize: 28,
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                    textAlign: align,
+                    flexShrink: 0,
+                    color: this.isTileActive() ? this.getAccentColor() || 'text.primary' : 'text.secondary',
+                    transition: 'color 0.2s ease',
+                }}
+            >
+                {value}
+            </Typography>
+        );
+    }
+
+    /**
+     * Name and status in the type scale of the brand: name 15px, status 13px, one line each.
+     * Without the status when the tile shows a big value: it would say the same twice ("65 %").
+     */
+    private renderIobText(withStatus: boolean): React.JSX.Element {
+        return (
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography
+                    component="div"
+                    sx={{
+                        fontSize: 15,
+                        fontWeight: 600,
+                        lineHeight: 1.3,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {this.props.settings?.name || this.state.name || '...'}
+                </Typography>
+                {withStatus ? (
+                    <Box
+                        className={TILE_STATUS_CLASS}
+                        sx={{
+                            '& .MuiTypography-root': {
+                                display: 'block',
+                                fontSize: 13,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                            },
+                        }}
+                    >
+                        {this.renderTileStatus()}
+                    </Box>
+                ) : null}
+                {this.renderMinMax()}
+            </Box>
+        );
+    }
+
+    /**
+     * 1×1 in the ioBroker frame: the symbol on its plate top left, the badges top right; at the
+     * bottom the big value (if any), the name and the status.
+     */
+    renderIobCompact(): React.JSX.Element {
+        const isActive = this.isTileActive();
+        const indicators = this.renderIndicators(this.renderSettingsButton());
+        const chartAction = this.hasChartAction();
+        const clickable = this.tileClickable() || chartAction;
+        const value = this.renderIobValue('left');
+
+        return (
+            <Box
+                id={String(this.props.widget.id)}
+                className={`${this.getWidgetClass()}`}
+                sx={theme => WidgetGeneric.getStyleCompact(theme)}
+            >
+                <ButtonBase
+                    component="div"
+                    disableRipple={!clickable}
+                    onClick={
+                        clickable
+                            ? () => (chartAction ? this.openWidgetDialog('chart') : this.onTileClick())
+                            : undefined
+                    }
+                    sx={theme => ({
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        alignItems: 'stretch',
+                        width: '100%',
+                        aspectRatio: '1',
+                        textAlign: 'left',
+                        overflow: 'hidden',
+                        cursor: clickable ? 'pointer' : 'default',
+                        ...this.applyTileStyles(theme, isActive),
+                        ...(!clickable && { '&:active': { transform: 'none' } }),
+                        padding: '16px',
+                    })}
+                >
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            fontSize: 'clamp(40px, 24cqi, 52px)',
+                            '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
+                            '& img': { width: '1em !important', height: '1em !important' },
+                        }}
+                    >
+                        {this.renderTileIconPlate()}
+                    </Box>
+                    <Box sx={{ position: 'relative', zIndex: 1 }}>
+                        {value}
+                        {this.renderIobText(!value)}
+                    </Box>
+                    {this.renderChart()}
+                </ButtonBase>
+                {indicators}
+            </Box>
+        );
+    }
+
+    /**
+     * 2×1 (and 2×2 with `huge`) in the ioBroker frame: a header with the symbol, name, status and
+     * the big value; below it the row of controls of the widget. A widget without controls shows
+     * its action in the header instead of the value.
+     */
+    renderIobMedium(huge: boolean): React.JSX.Element {
+        const isActive = this.isTileActive();
+        const indicators = this.renderIndicators(this.renderSettingsButton());
+        const chartAction = this.hasChartAction();
+        const clickable = this.tileClickable() || chartAction;
+        const controls = this.renderTileControls();
+        const value = controls ? this.renderIobValue('right') : null;
+
+        return (
+            <Box
+                id={String(this.props.widget.id)}
+                className={`${this.getWidgetClass()}`}
+                sx={theme => (huge ? WidgetGeneric.getStyleHuge(theme) : WidgetGeneric.getStyleWideTall(theme))}
+            >
+                {/* Sizer: as high as a 1×1 tile, or as high as wide for 2×2 */}
+                <Box sx={huge ? { width: '100%', aspectRatio: '1' } : { width: 'calc(50% - 6px)', aspectRatio: '1' }} />
+                <ButtonBase
+                    component="div"
+                    disableRipple={!clickable}
+                    onClick={
+                        clickable
+                            ? () => (chartAction ? this.openWidgetDialog('chart') : this.onTileClick())
+                            : undefined
+                    }
+                    sx={theme => ({
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        alignItems: 'stretch',
+                        gap: 1.5,
+                        textAlign: 'left',
+                        overflow: 'hidden',
+                        cursor: clickable ? 'pointer' : 'default',
+                        ...this.applyTileStyles(theme, isActive),
+                        ...(!clickable && { '&:active': { transform: 'none' } }),
+                        padding: '16px',
+                    })}
+                >
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1.5,
+                            pr: indicators ? 3 : 0,
+                            position: 'relative',
+                            zIndex: 1,
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexShrink: 0,
+                                fontSize: 36,
+                                '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
+                                '& img': { width: '1em !important', height: '1em !important' },
+                            }}
+                        >
+                            {this.renderTileIconPlate()}
+                        </Box>
+                        {this.renderIobText(!value)}
+                        {controls ? value : <Box sx={{ flexShrink: 0 }}>{this.renderTileAction()}</Box>}
+                    </Box>
+                    {controls ? (
+                        <Box
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                            sx={{ position: 'relative', zIndex: 1 }}
+                        >
+                            {controls}
+                        </Box>
+                    ) : null}
+                    {this.renderChart()}
+                </ButtonBase>
+                {indicators}
+            </Box>
+        );
+    }
+
     /**
      * 1×½: one column wide and as low as a 2×½ tile. Symbol on the left, name and status on the
      * right — the small tile that lets a phone show many devices at once.
@@ -3636,8 +3892,15 @@ export class WidgetGeneric<
         const size = this.props.settings?.size || '1x1';
         const fullRows = getFullWidthRows(size);
         let widget: React.JSX.Element;
+        const iob = this.usesIoBrokerFrame();
         if (fullRows) {
             widget = this.renderFull(fullRows);
+        } else if (iob && size === '2x0.5') {
+            widget = WidgetGeneric.prototype.renderWide.call(this);
+        } else if (iob && (size === '2x1' || size === '2x2')) {
+            widget = this.renderIobMedium(size === '2x2');
+        } else if (iob && size !== '1x0.5') {
+            widget = this.renderIobCompact();
         } else if (size === '1x0.5') {
             widget = this.renderSmall();
         } else if (size === '2x0.5') {
@@ -3678,7 +3941,8 @@ export class WidgetGeneric<
 export function widgetSupportsSmallSize(Widget: unknown): boolean {
     // A widget with a frame of its own can still opt in, when its `render` ends in the one of this
     // class and its `renderTileIcon` / `renderTileStatus` make sense on a low tile (dimmer, color light)
-    if ((Widget as { supportsSmallSize?: boolean } | undefined)?.supportsSmallSize === true) {
+    const flags = Widget as { supportsSmallSize?: boolean; iobFrame?: boolean } | undefined;
+    if (flags?.supportsSmallSize === true || flags?.iobFrame === true) {
         return true;
     }
     const proto = (Widget as { prototype?: unknown } | undefined)?.prototype;

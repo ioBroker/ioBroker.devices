@@ -38,6 +38,9 @@ interface WidgetPumpState extends WidgetGenericState {
 }
 
 export class WidgetPump extends WidgetGeneric<WidgetPumpState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly powerId: string | null;
     private readonly levelId: string | null;
     private readonly temperatureId: string | null;
@@ -301,8 +304,7 @@ export class WidgetPump extends WidgetGeneric<WidgetPumpState> {
      * which renders the same information — showing both at once would print it twice on one tile.
      */
     protected renderTileStatus(): React.JSX.Element | null {
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
         return this.renderStatusContent('caption');

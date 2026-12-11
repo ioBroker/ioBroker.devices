@@ -18,6 +18,7 @@ import WidgetGeneric, {
 } from './Generic';
 import { ICON_BLINDS, ICON_CURTAINS } from './configIcons';
 import TouchSafeSlider from './TouchSafeSlider';
+import { IobButtonRow } from './iobControls';
 import { TOUCH_ACTION, TouchGestureGuard } from './touchGesture';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -315,6 +316,9 @@ function BlindSvg(props: BlindSvgProps & { blindType: 'shutter' | 'curtain' }): 
 }
 
 export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly actualId: string | null;
     private readonly stopId: string | null;
@@ -752,6 +756,54 @@ export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSett
 
     protected isTileActive(): boolean {
         return this.state.position > 0;
+    }
+
+    /** Big value of the ioBroker frame: the position */
+    protected renderTileValue(): React.ReactNode {
+        return `${Math.round(this.state.targetPosition ?? this.state.position)} %`;
+    }
+
+    /** Row of the ioBroker frame (2×1): up, stop, down; the direction it moves in is lit */
+    protected renderTileControls(): React.JSX.Element | null {
+        if (!this.openId && !this.closeId && !this.setId) {
+            return null;
+        }
+        const moving = this.isMoving ? this.lastCommand : null;
+        const noEvent = { stopPropagation: () => undefined } as React.MouseEvent;
+        const buttons = [
+            {
+                key: 'open',
+                label: <KeyboardArrowUp />,
+                ariaLabel: I18n.t('wm_Open'),
+                onClick: () => this.open(noEvent),
+                highlight: moving === 'open',
+                disabled: this.isReadOnly,
+            },
+        ];
+        if (this.stopId) {
+            buttons.push({
+                key: 'stop',
+                label: <Stop />,
+                ariaLabel: I18n.t('wm_Stop'),
+                onClick: () => this.stop(),
+                highlight: false,
+                disabled: this.isReadOnly,
+            });
+        }
+        buttons.push({
+            key: 'close',
+            label: <KeyboardArrowDown />,
+            ariaLabel: I18n.t('wm_Close'),
+            onClick: () => this.close(noEvent),
+            highlight: moving === 'close',
+            disabled: this.isReadOnly,
+        });
+        return (
+            <IobButtonRow
+                buttons={buttons}
+                accent={this.getAccentColor()}
+            />
+        );
     }
 
     protected renderTileIcon(): React.JSX.Element {
