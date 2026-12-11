@@ -504,6 +504,8 @@
     "wm_theme_blueDark": "Azul oscuro",
     "wm_theme_cleanLight": "Claro limpio",
     "wm_theme_dark": "Oscuro",
+    "wm_theme_iobrokerDark": "ioBroker oscuro",
+    "wm_theme_iobrokerLight": "ioBroker claro",
     "wm_theme_light": "Claro",
     "wm_theme_orangeDark": "Naranja oscuro",
     "wm_theme_styling-grey": "Estilo gris",

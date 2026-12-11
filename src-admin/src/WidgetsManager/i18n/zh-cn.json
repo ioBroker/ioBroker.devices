@@ -504,6 +504,8 @@
     "wm_theme_blueDark": "蓝色深色",
     "wm_theme_cleanLight": "简洁浅色",
     "wm_theme_dark": "深色",
+    "wm_theme_iobrokerDark": "ioBroker 深色",
+    "wm_theme_iobrokerLight": "ioBroker 浅色",
     "wm_theme_light": "浅色",
     "wm_theme_orangeDark": "橙色深色",
     "wm_theme_styling-grey": "灰色风格",

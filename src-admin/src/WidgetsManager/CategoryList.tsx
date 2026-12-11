@@ -39,6 +39,7 @@ import {
 import ViewAsSelect from './ViewAsSelect';
 import { CUSTOM_WIDGET_CONFIGS, getConfigDefault } from './CustomWidgetConfigs';
 import { AURA_FONT_FAMILY, getAuraComponents, getAuraTokens } from './auraTheme';
+import { IOBROKER_BRAND_BLUE, IOBROKER_FONT_FAMILY, getIoBrokerComponents, getIoBrokerTokens } from './iobrokerTheme';
 import { autoGroupItems, flattenGroups, moveWidgetToGroup, stripCollapsed, type WidgetGroup } from './groupUtils';
 import CategoryListDialogs from './CategoryListDialogs';
 import WidgetGeneric, { resolveTranslated } from './Widgets/Generic';
@@ -60,7 +61,7 @@ import { WmLoadError } from './protocol/WmProtocol';
 
 interface SpecialTile {
     type: 'clock';
-    size: '1x1' | '2x0.5' | '2x1' | '2x2';
+    size: '1x1' | '1x0.5' | '2x0.5' | '2x1' | '2x2';
 }
 
 interface GuiConfig {
@@ -322,6 +323,40 @@ const WM_THEME_PRESETS: Record<string, WmThemePreset> = {
         fontFamily: AURA_FONT_FAMILY,
         borderRadius: 12,
     },
+    // Brand colours of iobroker.com (see iobrokerTheme.ts): calm surfaces rising out of the page in
+    // steps, a tile that is on tinted in the colour of its kind.
+    iobrokerDark: {
+        mode: 'dark',
+        primary: IOBROKER_BRAND_BLUE,
+        secondary: '#7EC3F3',
+        bgDefault: getIoBrokerTokens('dark').canvas,
+        bgPaper: getIoBrokerTokens('dark').surface,
+        textPrimary: getIoBrokerTokens('dark').text,
+        textSecondary: getIoBrokerTokens('dark').muted,
+        textDisabled: getIoBrokerTokens('dark').disabled,
+        error: getIoBrokerTokens('dark').error,
+        warning: getIoBrokerTokens('dark').warning,
+        success: getIoBrokerTokens('dark').success,
+        fontFamily: IOBROKER_FONT_FAMILY,
+        borderRadius: 10,
+    },
+    // Text in the light variant is the dark brand blue: opacity steps of black would fall below
+    // 4.5:1 on the blue-grey surfaces.
+    iobrokerLight: {
+        mode: 'light',
+        primary: '#005894',
+        secondary: IOBROKER_BRAND_BLUE,
+        bgDefault: getIoBrokerTokens('light').canvas,
+        bgPaper: getIoBrokerTokens('light').surface,
+        textPrimary: getIoBrokerTokens('light').text,
+        textSecondary: getIoBrokerTokens('light').subtle,
+        textDisabled: getIoBrokerTokens('light').disabled,
+        error: getIoBrokerTokens('light').error,
+        warning: getIoBrokerTokens('light').warning,
+        success: getIoBrokerTokens('light').success,
+        fontFamily: IOBROKER_FONT_FAMILY,
+        borderRadius: 10,
+    },
 };
 
 /** Accent of the Tech Blue preset, repeated here because component overrides get no theme. */
@@ -558,6 +593,8 @@ const PRESET_COMPONENTS: Record<string, ThemeOptions['components']> = {
     'styling-grey': STYLING_GREY_COMPONENTS,
     auraDark: getAuraComponents('dark'),
     auraLight: getAuraComponents('light'),
+    iobrokerDark: getIoBrokerComponents('dark'),
+    iobrokerLight: getIoBrokerComponents('light'),
 };
 
 /** The root category has no object of its own — its settings live in `guiConfig.root`. */
@@ -2553,6 +2590,8 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
         this.cachedTileStyle = tileStyle;
 
         const resolvedThemeId = wmThemeId === 'auto' ? this.props.themeType : wmThemeId;
+        // Widgets that pick colours outside of a style callback (no theme there) read it from here
+        this.stateContext.setWmPreset(resolvedThemeId, WM_THEME_PRESETS[resolvedThemeId]?.mode);
         const preset = WM_THEME_PRESETS[resolvedThemeId];
         if (preset) {
             this.widgetTheme = createTheme({

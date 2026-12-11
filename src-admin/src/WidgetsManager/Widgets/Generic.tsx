@@ -74,6 +74,14 @@ import {
     getAuraTokens,
     isAuraTheme,
 } from '../auraTheme';
+import {
+    IOBROKER_RADIUS,
+    getIoBrokerTint,
+    getIoBrokerTokens,
+    getIoBrokerTypeAccent,
+    isIoBrokerLightTint,
+    isIoBrokerPreset,
+} from '../iobrokerTheme';
 import ChartDialog, { type ChartLineType, type SmoothingWindow, type SmoothingMethod, smoothData } from './ChartDialog';
 
 /** Generic settings used by WidgetGeneric base class */
@@ -309,6 +317,20 @@ export function isTechBlueTheme(theme: Theme): boolean {
  */
 export const TILE_INDICATORS_CLASS = 'wm-tile-indicators';
 
+/**
+ * Marks the symbol of a tile. The ioBroker presets put a round plate behind it and paint it in the
+ * colour of the device kind; the other presets leave it as it is.
+ */
+export const TILE_ICON_CLASS = 'wm-tile-icon';
+
+/** Marks the status line of a tile, which the ioBroker presets paint in the colour of the kind while on */
+export const TILE_STATUS_CLASS = 'wm-tile-status';
+
+/** Check if the current theme is one of the ioBroker presets ("iobrokerDark", "iobrokerLight") */
+export function isIoBrokerTheme(theme: Theme): boolean {
+    return isIoBrokerPreset((theme as Theme & { wmPreset?: string }).wmPreset);
+}
+
 /** Check if the current theme is the light card preset "cleanLight" */
 export function isCleanLightTheme(theme: Theme): boolean {
     return (theme as Theme & { wmPreset?: string }).wmPreset === 'cleanLight';
@@ -541,6 +563,75 @@ export function getTileStyles(
                 },
             },
             ...(interactive ? { '&:active': { transform: 'scale(0.982)' } } : {}),
+        };
+    }
+
+    /**
+     * "ioBroker": calm surfaces of the brand. A tile is set apart from the page by its surface, not
+     * by a line; the inner edge light is all there is of a frame. A device that is on tints its tile
+     * and gets a ring in the colour of its kind (see `getIoBrokerTypeAccent`), its symbol sits on a
+     * plate of that colour and its status line takes the colour too. A device that is off stays
+     * neutral, so what is on stands out.
+     *
+     * `accent` is the ink (text, symbols); the wash and the plate use the brighter tint of the same
+     * kind, which in the light variant differs from the ink.
+     */
+    if (isIoBrokerTheme(theme)) {
+        const mode = isDark ? 'dark' : 'light';
+        const t = getIoBrokerTokens(mode);
+        const tint = getIoBrokerTint(accent, mode);
+        const paper = surface(t.surface);
+        const wash = alpha(tint, isDark ? 0.12 : 0.22);
+        const idleWash = inactiveColor ? alpha(inactiveColor, isDark ? 0.1 : 0.14) : null;
+        // `gradient` (the default) adds a faint light along the top edge, `flat` keeps the bare surface
+        const topLight = tileStyle === 'flat' ? [] : [`inset 0 1px 0 ${alpha(white, isDark ? 0.06 : 0.5)}`];
+        let ring: string;
+        if (isActive) {
+            ring = alpha(tint, isDark ? 0.35 : 0.5);
+        } else if (inactiveColor) {
+            ring = alpha(inactiveColor, 0.3);
+        } else {
+            ring = t.edge;
+        }
+
+        return {
+            borderRadius: IOBROKER_RADIUS,
+            boxSizing: 'border-box',
+            padding: theme.spacing(2),
+            transition: 'background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease',
+            background: isActive
+                ? `linear-gradient(${wash}, ${wash}), ${paper}`
+                : idleWash
+                  ? `linear-gradient(${idleWash}, ${idleWash}), ${paper}`
+                  : paper,
+            border: 'none',
+            boxShadow: [`inset 0 0 0 1px ${ring}`, ...topLight].join(', '),
+            ...glassExtras,
+            [`& .${TILE_ICON_CLASS}`]: {
+                fontSize: '0.62em',
+                padding: '0.42em',
+                borderRadius: '50%',
+                background: isActive ? alpha(tint, isDark ? 0.22 : 0.32) : t.plate,
+                boxShadow:
+                    isActive && isIoBrokerLightTint(tint, mode)
+                        ? `0 0 18px ${alpha(tint, isDark ? 0.45 : 0.4)}`
+                        : 'none',
+                transition: 'background 0.2s ease, box-shadow 0.2s ease',
+            },
+            // `:not()` outranks the colour a widget sets on its own symbol, so no `!important` is
+            // needed, and the indicator badges keep their own colours.
+            [`& .${TILE_ICON_CLASS} .MuiSvgIcon-root:not(.${TILE_INDICATORS_CLASS} *)`]: {
+                color: isActive ? accent : t.symbol,
+            },
+            ...(isActive
+                ? {
+                      // The first line only: a second one ("6 minutes ago", humidity) stays a quiet note
+                      [`& .${TILE_STATUS_CLASS} .MuiTypography-root:first-of-type:not(.${TILE_INDICATORS_CLASS} *)`]: {
+                          color: accent,
+                      },
+                  }
+                : {}),
+            ...(interactive ? { '&:active': { transform: 'scale(0.97)' } } : {}),
         };
     }
 
@@ -1916,7 +2007,16 @@ export class WidgetGeneric<
     }
 
     protected getAccentColor(): string | undefined {
-        return normalizeColor(this.props.settings?.colorActive || this.state.color || undefined);
+        const configured = normalizeColor(this.props.settings?.colorActive || this.state.color || undefined);
+        if (configured) {
+            return configured;
+        }
+        // The ioBroker presets colour a device by its kind: amber light, teal blinds, orange heating …
+        const ctx = this.props.stateContext as unknown as StateContext | undefined;
+        if (ctx && isIoBrokerPreset(ctx.wmPreset)) {
+            return getIoBrokerTypeAccent(this.props.widget.control?.type, ctx.wmMode);
+        }
+        return undefined;
     }
 
     protected getInactiveColor(): string | undefined {
@@ -2026,6 +2126,35 @@ export class WidgetGeneric<
 
     protected renderTileIcon(): React.JSX.Element | null {
         return this.renderBaseIcon();
+    }
+
+    /**
+     * The symbol of the tile inside its plate (see {@link TILE_ICON_CLASS}). Only the ioBroker
+     * presets draw the plate; for the others the wrapper is invisible.
+     */
+    protected renderTileIconPlate(): React.JSX.Element | null {
+        const icon = this.renderTileIcon();
+        if (!icon) {
+            return null;
+        }
+        return (
+            <Box
+                component="span"
+                className={TILE_ICON_CLASS}
+                sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+                {icon}
+            </Box>
+        );
+    }
+
+    /**
+     * Whether the values of the tile go into its status line. True for 1×1 and 1×½; the wide sizes
+     * show them through `renderTileAction` instead.
+     */
+    protected showsStatusLine(): boolean {
+        const size = this.props.settings?.size || '1x1';
+        return size === '1x1' || size === '1x0.5';
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -3021,6 +3150,8 @@ export class WidgetGeneric<
             borderRadius = CLEAN_LIGHT_RADIUS;
         } else if (isAuraTheme(theme)) {
             borderRadius = AURA_RADIUS;
+        } else if (isIoBrokerTheme(theme)) {
+            borderRadius = IOBROKER_RADIUS;
         }
         // Must match the tile's own radius — the wrapper clips it, and a wider clip leaves the
         // corners of the lit outline squared off.
@@ -3141,7 +3272,7 @@ export class WidgetGeneric<
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
 
                     <Box>
@@ -3165,7 +3296,7 @@ export class WidgetGeneric<
                         >
                             {this.props.settings?.name || name || '...'}
                         </Typography>
-                        {this.renderTileStatus()}
+                        <Box className={TILE_STATUS_CLASS}>{this.renderTileStatus()}</Box>
                         {this.renderMinMax()}
                     </Box>
                     {this.renderChart()}
@@ -3219,7 +3350,7 @@ export class WidgetGeneric<
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
 
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -3244,7 +3375,7 @@ export class WidgetGeneric<
                             </Typography>
                             {indicators}
                         </Box>
-                        {this.renderTileStatus()}
+                        <Box className={TILE_STATUS_CLASS}>{this.renderTileStatus()}</Box>
                         {this.renderMinMax()}
                     </Box>
 
@@ -3313,7 +3444,7 @@ export class WidgetGeneric<
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
 
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -3337,7 +3468,7 @@ export class WidgetGeneric<
                         >
                             {this.props.settings?.name || name || '...'}
                         </Typography>
-                        {this.renderTileStatus()}
+                        <Box className={TILE_STATUS_CLASS}>{this.renderTileStatus()}</Box>
                         {this.renderMinMax()}
                     </Box>
 
@@ -3351,6 +3482,101 @@ export class WidgetGeneric<
                 </ButtonBase>
                 {/* Indicators rendered OUTSIDE the ButtonBase so they remain clickable even when
                     ButtonBase is disabled (which applies `pointer-events: none` to all descendants). */}
+                {indicators}
+            </Box>
+        );
+    }
+
+    /**
+     * 1×½: one column wide and as low as a 2×½ tile. Symbol on the left, name and status on the
+     * right — the small tile that lets a phone show many devices at once.
+     *
+     * Offered only by widgets that keep the frame of this class (see {@link widgetSupportsSmallSize}):
+     * the tile shows what `renderTileIcon` and `renderTileStatus` return, without the action and the
+     * chart of the larger sizes, for which there is no room.
+     */
+    renderSmall(): React.JSX.Element {
+        const { name } = this.state;
+        const isActive = this.isTileActive();
+        const settingsButton = this.renderSettingsButton();
+        const indicators = this.renderIndicators(settingsButton);
+        const chartAction = this.hasChartAction();
+        const clickable = this.tileClickable() || chartAction;
+
+        return (
+            <Box
+                id={String(this.props.widget.id)}
+                className={`${this.getWidgetClass()}`}
+                sx={theme => WidgetGeneric.getStyleCompact(theme)}
+            >
+                <ButtonBase
+                    component="div"
+                    disableRipple={!clickable}
+                    onClick={
+                        clickable
+                            ? () => (chartAction ? this.openWidgetDialog('chart') : this.onTileClick())
+                            : undefined
+                    }
+                    sx={theme => ({
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-start',
+                        gap: 1.5,
+                        width: '100%',
+                        height: 80,
+                        textAlign: 'left',
+                        overflow: 'hidden',
+                        cursor: clickable ? 'pointer' : 'default',
+                        ...this.applyTileStyles(theme, isActive),
+                        ...(!clickable && { '&:active': { transform: 'none' } }),
+                        padding: '0 12px',
+                    })}
+                >
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            // The ioBroker plate shrinks the symbol to 0.62em: 22px in a 44px plate
+                            fontSize: 36,
+                            '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
+                            '& img': { width: '1em !important', height: '1em !important' },
+                        }}
+                    >
+                        {this.renderTileIconPlate()}
+                    </Box>
+
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                            ref={this.nameRef}
+                            variant="body2"
+                            sx={theme => ({
+                                fontWeight: 600,
+                                lineHeight: 1.3,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                ...(isNeumorphicTheme(theme)
+                                    ? {
+                                          textTransform: 'uppercase' as const,
+                                          letterSpacing: '0.08em',
+                                          fontSize: '0.75rem',
+                                      }
+                                    : {}),
+                            })}
+                        >
+                            {this.props.settings?.name || name || '...'}
+                        </Typography>
+                        <Box
+                            className={TILE_STATUS_CLASS}
+                            sx={{ '& .MuiTypography-root': { whiteSpace: 'nowrap' } }}
+                        >
+                            {this.renderTileStatus()}
+                        </Box>
+                    </Box>
+                </ButtonBase>
+                {/* Outside the ButtonBase, as in the compact tile, so they stay clickable */}
                 {indicators}
             </Box>
         );
@@ -3385,6 +3611,8 @@ export class WidgetGeneric<
         let widget: React.JSX.Element;
         if (fullRows) {
             widget = this.renderFull(fullRows);
+        } else if (size === '1x0.5') {
+            widget = this.renderSmall();
         } else if (size === '2x0.5') {
             widget = this.renderWide();
         } else if (size === '2x1') {
@@ -3409,6 +3637,25 @@ export class WidgetGeneric<
         }
         return widget;
     }
+}
+
+/**
+ * Whether a widget class can be shown as a 1×½ tile.
+ *
+ * Only widgets that keep the frame of {@link WidgetGeneric} — they fill it through `renderTileIcon`
+ * and `renderTileStatus` — get the small layout. A widget that draws its own frame (`render` or
+ * `renderCompact` of its own) would ignore the size or squeeze a square layout into 80px.
+ *
+ * @param Widget Widget class, as returned by `Category.getWidgetComponent`
+ */
+export function widgetSupportsSmallSize(Widget: unknown): boolean {
+    const proto = (Widget as { prototype?: unknown } | undefined)?.prototype;
+    if (!proto || !(proto instanceof WidgetGeneric)) {
+        return false;
+    }
+    return (
+        proto.render === WidgetGeneric.prototype.render && proto.renderCompact === WidgetGeneric.prototype.renderCompact
+    );
 }
 
 export default WidgetGeneric;

@@ -22,7 +22,7 @@ import type {
     WidgetInfo,
 } from '../../../packages/dm-widgets/src/index';
 import type { WmAcl } from './acl';
-import WidgetGeneric from './Widgets/Generic';
+import WidgetGeneric, { widgetSupportsSmallSize } from './Widgets/Generic';
 import type StateContext from './StateContext';
 import type { LoadedWebComponent } from '@iobroker/web-components';
 import { withoutComponentsOfPlugins } from './webComponents';
@@ -201,6 +201,7 @@ function CategoryListDialogs(props: CategoryListDialogsProps): React.JSX.Element
                 onSave={onSaveSettings}
                 onDelete={onDeleteWidget}
                 configSchema={(Widget as any)?.getConfigSchema?.()}
+                supportsSmallSize={widgetSupportsSmallSize(Widget)}
                 showChart={chartAvailable}
                 showAlarmFields={isAlarmType}
                 showIcon={!!settingsWidget?.control?.type && !isAlarmType}

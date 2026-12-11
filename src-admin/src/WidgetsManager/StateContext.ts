@@ -44,6 +44,9 @@ export default class StateContext {
     private _defaultHistory: string | null = null;
     private readonly _imagePrefix: string;
     private readonly _themeType: ThemeType;
+    /** Preset of the widget GUI (`wmTheme`, resolved) and its palette mode */
+    private _wmPreset: string | null = null;
+    private _wmMode: 'dark' | 'light' = 'dark';
 
     constructor(props: {
         socket: Connection;
@@ -91,6 +94,19 @@ export default class StateContext {
     }
     public get themeType(): ThemeType {
         return this._themeType;
+    }
+
+    /** Preset of the widget GUI, for widgets that choose colours outside of a style callback */
+    public get wmPreset(): string | null {
+        return this._wmPreset;
+    }
+    /** Palette mode of {@link wmPreset} */
+    public get wmMode(): 'dark' | 'light' {
+        return this._wmMode;
+    }
+    public setWmPreset(preset: string | null, mode?: 'dark' | 'light'): void {
+        this._wmPreset = preset;
+        this._wmMode = mode || (this._themeType === 'light' ? 'light' : 'dark');
     }
 
     public get dateFormat(): string {

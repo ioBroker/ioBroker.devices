@@ -504,6 +504,8 @@
     "wm_theme_blueDark": "Niebieski ciemny",
     "wm_theme_cleanLight": "Czysty jasny",
     "wm_theme_dark": "Ciemny",
+    "wm_theme_iobrokerDark": "ioBroker ciemny",
+    "wm_theme_iobrokerLight": "ioBroker jasny",
     "wm_theme_light": "Jasny",
     "wm_theme_orangeDark": "Pomarańczowy ciemny",
     "wm_theme_styling-grey": "Styl szary",

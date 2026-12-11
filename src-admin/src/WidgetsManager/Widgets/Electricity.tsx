@@ -201,8 +201,7 @@ export class WidgetElectricity extends WidgetGeneric<WidgetElectricityState> {
     protected renderTileStatus(): React.JSX.Element | null {
         // Every layout but the 1x1 shows the reading through renderTileAction — rendering it here
         // as well would print the same value twice on one tile.
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1' || !this.primaryName) {
+        if (!this.showsStatusLine() || !this.primaryName) {
             return null;
         }
 

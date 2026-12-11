@@ -2590,9 +2590,11 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         position: 'relative',
                         ...(size === '2x0.5'
                             ? { gridColumn: 'span 2', height: 80 }
-                            : size === '2x1'
-                              ? { gridColumn: 'span 2', aspectRatio: '2' }
-                              : { aspectRatio: '1' }),
+                            : size === '1x0.5'
+                              ? { height: 80 }
+                              : size === '2x1'
+                                ? { gridColumn: 'span 2', aspectRatio: '2' }
+                                : { aspectRatio: '1' }),
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',

@@ -152,8 +152,7 @@ export class WidgetTemperature extends WidgetGeneric<WidgetTemperatureState> {
 
     protected renderTileStatus(): React.JSX.Element | null {
         // In wide/tall modes, values are shown via renderTileAction
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
 
