@@ -34,6 +34,7 @@ import { TV_APPS, TV_INPUTS, TV_KEYS } from '@iobroker/type-detector';
 
 import WidgetGeneric, { isNeumorphicTheme, type WidgetGenericProps, type WidgetGenericState } from './Generic';
 import TouchSafeSlider from './TouchSafeSlider';
+import { IobButtonRow } from './iobControls';
 import { parseCommonStates } from './commonStates';
 
 interface WidgetTvState extends WidgetGenericState {
@@ -128,6 +129,9 @@ function stopEvent(e: React.SyntheticEvent): void {
 }
 
 export class WidgetTv extends WidgetGeneric<WidgetTvState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly powerId: string | null;
     private readonly keyId: string | null;
     private readonly volumeId: string | null;
@@ -284,6 +288,48 @@ export class WidgetTv extends WidgetGeneric<WidgetTvState> {
     private toggleArtMode = (): void => this.send(this.artModeId, !this.state.artMode);
 
     private toggleMute = (): void => this.send(this.muteId, !this.state.muted);
+
+    /** Row of the ioBroker frame (2×1, 2×2): power, volume down and up */
+    protected renderTileControls(): React.JSX.Element | null {
+        if (!this.powerId) {
+            return null;
+        }
+        const canStep = !!(this.volumeUpId || this.volumeDownId || this.volumeId);
+        const buttons: Parameters<typeof IobButtonRow>[0]['buttons'] = [
+            {
+                key: 'power',
+                label: <PowerSettingsNew />,
+                ariaLabel: I18n.t('wm_Power'),
+                onClick: this.togglePower,
+                highlight: this.state.power,
+                disabled: this.isReadOnly,
+            },
+        ];
+        if (canStep) {
+            buttons.push(
+                {
+                    key: 'down',
+                    label: <Remove />,
+                    ariaLabel: `${I18n.t('wm_Volume')} −`,
+                    onClick: () => this.stepVolume(-1),
+                    disabled: this.isReadOnly || !this.state.power,
+                },
+                {
+                    key: 'up',
+                    label: <Add />,
+                    ariaLabel: `${I18n.t('wm_Volume')} +`,
+                    onClick: () => this.stepVolume(1),
+                    disabled: this.isReadOnly || !this.state.power,
+                },
+            );
+        }
+        return (
+            <IobButtonRow
+                buttons={buttons}
+                accent={this.getAccentColor() || '#7EC3F3'}
+            />
+        );
+    }
 
     private stepVolume(step: 1 | -1): void {
         const buttonId = step > 0 ? this.volumeUpId : this.volumeDownId;

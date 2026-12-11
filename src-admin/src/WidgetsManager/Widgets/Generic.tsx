@@ -2187,6 +2187,16 @@ export class WidgetGeneric<
     }
 
     /**
+     * Whether the status line says the same as the big value ("65 %" twice), so the ioBroker frame
+     * leaves it out where it shows the value. A widget whose status adds something (the weather
+     * next to the temperature) returns false.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected statusRepeatsValue(): boolean {
+        return true;
+    }
+
+    /**
      * Row of controls at the bottom of the 2×1 and 2×2 tile of the ioBroker frame: on/off, a bar to
      * dim, up/stop/down, −/+ … Its buttons must stop the click from reaching the tile.
      * `null` = the tile shows `renderTileAction` in its header instead.
@@ -3654,7 +3664,7 @@ export class WidgetGeneric<
                     </Box>
                     <Box sx={{ position: 'relative', zIndex: 1 }}>
                         {value}
-                        {this.renderIobText(!value)}
+                        {this.renderIobText(!value || !this.statusRepeatsValue())}
                     </Box>
                     {this.renderChart()}
                 </ButtonBase>
@@ -3729,7 +3739,7 @@ export class WidgetGeneric<
                         >
                             {this.renderTileIconPlate()}
                         </Box>
-                        {this.renderIobText(!value)}
+                        {this.renderIobText(!value || !this.statusRepeatsValue())}
                         {controls ? value : <Box sx={{ flexShrink: 0 }}>{this.renderTileAction()}</Box>}
                     </Box>
                     {controls ? (
