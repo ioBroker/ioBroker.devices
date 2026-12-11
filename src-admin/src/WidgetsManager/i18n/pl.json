@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Krycie, gdy fałsz",
     "wm_Opacity when true": "Krycie, gdy prawda",
     "wm_Open": "Otwarte",
+    "wm_Open is the good state": "Otwarte to stan prawidłowy",
+    "wm_Open is the good state help": "Np. zasilanie z lądu: pasek stanu pokazuje je na zielono z aktywnym tekstem, gdy jest otwarte, i na czerwono z nieaktywnym tekstem, gdy jest zamknięte, a nie jako otwarte okno lub drzwi",
     "wm_Open door": "Otwórz drzwi",
     "wm_Open in dialog": "Otwórz w oknie dialogowym",
     "wm_Open in new tab": "Otwórz w nowej karcie",

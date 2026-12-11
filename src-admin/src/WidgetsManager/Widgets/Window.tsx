@@ -4,6 +4,9 @@ import { Help, SensorWindow, SensorWindowOutlined } from '@mui/icons-material';
 import { I18n, Icon } from '@iobroker/gui-components';
 
 import WidgetGeneric, { type WidgetGenericSettings, type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import type StateContext from '../StateContext';
+import { getIoBrokerTokens, isIoBrokerPreset } from '../iobrokerTheme';
+import type { ConfigItemPanel } from '@iobroker/json-config';
 
 /** Official value.window: 0 = CLOSED, 1 = TILTED, 2 = OPEN */
 // acording to: https://www.iobroker.net/#en/documentation/dev/stateroles.md?info
@@ -18,11 +21,39 @@ interface WidgetWindowState extends WidgetGenericState {
     lastChangedAgo: string;
 }
 
-export class WidgetWindow extends WidgetGeneric<WidgetWindowState, WidgetGenericSettings> {
+export interface WindowWidgetSettings extends WidgetGenericSettings {
+    /**
+     * "Open" is the state things should be in, e.g. a contact that reports shore power: the status
+     * line of the place shows it green while open and red while closed, not as an open window.
+     */
+    openIsGood?: boolean;
+}
+
+export class WidgetWindow extends WidgetGeneric<WidgetWindowState, WindowWidgetSettings> {
+    static getConfigSchema(): { name: string; schema: ConfigItemPanel } {
+        return {
+            // No name: the dialog is titled with the name of the widget
+            name: '',
+            schema: {
+                type: 'panel',
+                items: {
+                    openIsGood: {
+                        newLine: true,
+                        type: 'checkbox',
+                        label: 'wm_Open is the good state',
+                        help: 'wm_Open is the good state help',
+                        default: false,
+                        xs: 12,
+                    },
+                },
+            },
+        };
+    }
+
     private readonly actualId: string | null;
     private agoTimer: ReturnType<typeof setInterval> | null = null;
 
-    constructor(props: WidgetGenericProps<WidgetGenericSettings>) {
+    constructor(props: WidgetGenericProps<WindowWidgetSettings>) {
         super(props);
         const states = props.widget.control.states;
         const actual = states.find(s => s.name === 'ACTUAL');
@@ -90,6 +121,17 @@ export class WidgetWindow extends WidgetGeneric<WidgetWindowState, WidgetGeneric
 
     protected isTileActive(): boolean {
         return this.state.isOpen;
+    }
+
+    /** Without a colour of its own, a tile whose good state is open is green in the ioBroker themes, not red */
+    protected getAccentColor(): string | undefined {
+        if (this.props.settings?.openIsGood && !this.props.settings.colorActive) {
+            const ctx = this.props.stateContext as unknown as StateContext | undefined;
+            if (ctx && isIoBrokerPreset(ctx.wmPreset)) {
+                return getIoBrokerTokens(ctx.wmMode).success;
+            }
+        }
+        return super.getAccentColor();
     }
 
     protected getWindowStatusText(): string {

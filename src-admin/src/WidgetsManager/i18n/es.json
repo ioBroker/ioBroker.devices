@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Opacidad cuando es falso",
     "wm_Opacity when true": "Opacidad cuando es verdadera",
     "wm_Open": "Abierto",
+    "wm_Open is the good state": "Abierto es el estado normal",
+    "wm_Open is the good state help": "P. ej. corriente de puerto: la línea de estado lo muestra en verde con el texto activo cuando está abierto y en rojo con el texto inactivo cuando está cerrado, no como ventana o puerta abierta",
     "wm_Open door": "Abrir puerta",
     "wm_Open in dialog": "Abrir en diálogo",
     "wm_Open in new tab": "Abrir en una pestaña nueva",

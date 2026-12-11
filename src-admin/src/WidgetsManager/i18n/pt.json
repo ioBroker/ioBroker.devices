@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Opacidade quando falsa",
     "wm_Opacity when true": "Opacidade quando verdadeira",
     "wm_Open": "Aberto",
+    "wm_Open is the good state": "Aberto é o estado normal",
+    "wm_Open is the good state help": "Ex.: energia de terra: a linha de estado mostra-o a verde com o texto ativo quando aberto e a vermelho com o texto inativo quando fechado, não como janela ou porta aberta",
     "wm_Open door": "Abrir porta",
     "wm_Open in dialog": "Abrir em diálogo",
     "wm_Open in new tab": "Abrir em nova aba",

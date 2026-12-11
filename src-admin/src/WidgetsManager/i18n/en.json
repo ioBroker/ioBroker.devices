@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Opacity when false",
     "wm_Opacity when true": "Opacity when true",
     "wm_Open": "Open",
+    "wm_Open is the good state": "Open is the good state",
+    "wm_Open is the good state help": "E.g. shore power: the status line shows it green with the active text while open and red with the inactive text while closed, not as an open window or door",
     "wm_Open door": "Open door",
     "wm_Open in dialog": "Open in dialog",
     "wm_Open in new tab": "Open in new tab",

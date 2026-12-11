@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Dekking wanneer onjuist",
     "wm_Opacity when true": "Dekking wanneer waar",
     "wm_Open": "Open",
+    "wm_Open is the good state": "Open is de goede toestand",
+    "wm_Open is the good state help": "Bijv. walstroom: de statusregel toont het groen met de actieve tekst als het open is en rood met de inactieve tekst als het dicht is, niet als open raam of deur",
     "wm_Open door": "Open deur",
     "wm_Open in dialog": "Openen in dialoogvenster",
     "wm_Open in new tab": "Openen in een nieuw tabblad",

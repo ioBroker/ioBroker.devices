@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Opacité lorsque faux",
     "wm_Opacity when true": "Opacité lorsque vrai",
     "wm_Open": "Ouvert",
+    "wm_Open is the good state": "Ouvert est l'état normal",
+    "wm_Open is the good state help": "Par ex. le courant de quai : la ligne d'état l'affiche en vert avec le texte actif lorsqu'il est ouvert et en rouge avec le texte inactif lorsqu'il est fermé, et non comme une fenêtre ou une porte ouverte",
     "wm_Open door": "Ouvrir la porte",
     "wm_Open in dialog": "Ouvrir dans une boîte de dialogue",
     "wm_Open in new tab": "Ouvrir dans un nouvel onglet",

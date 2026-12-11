@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Opacità quando falso",
     "wm_Opacity when true": "Opacità quando è vero",
     "wm_Open": "Aperto",
+    "wm_Open is the good state": "Aperto è lo stato normale",
+    "wm_Open is the good state help": "Ad es. corrente di banchina: la riga di stato lo mostra in verde con il testo attivo quando è aperto e in rosso con il testo inattivo quando è chiuso, non come finestra o porta aperta",
     "wm_Open door": "Apri porta",
     "wm_Open in dialog": "Apri in una finestra di dialogo",
     "wm_Open in new tab": "Apri in una nuova scheda",

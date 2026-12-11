@@ -3083,7 +3083,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     /** Render status summary for a subcategory tile (temperature, power, humidity, openings, motion) */
     private renderSubCategoryStatus(category: CategoryInfo, deviceCount: number): React.JSX.Element {
         const status = this.state.subCategoryStatuses[String(category.id)];
-        const activeOpenings = status ? status.openings.filter(o => o.state !== 0) : [];
+        const activeOpenings = status ? this.getAlertOpenings(status.openings) : [];
         const hasStatus =
             status &&
             (status.temperature !== null ||
@@ -3159,12 +3159,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                         {activeOpenings.map(sensor => {
                             const ws = sensor.widgetId ? this.props.widgetSettings[sensor.widgetId] : undefined;
-                            const customIcon = ws ? ws.iconActive || ws.icon : undefined;
+                            // Listed closed only when open is its good state (shore power missing)
+                            const closed = sensor.state === 0;
+                            const customIcon = ws ? (closed ? ws.icon : ws.iconActive || ws.icon) : undefined;
                             const iconSrc = customIcon || sensor.icon;
                             const customColor = ws?.color;
-                            const fallbackColor = Category.getOpeningColor(sensor);
+                            const fallbackColor = closed ? 'error.main' : Category.getOpeningColor(sensor);
                             const color = customColor || fallbackColor;
-                            const customText = ws?.textActive;
+                            const customText = closed ? ws?.text : ws?.textActive;
                             const tooltip = customText
                                 ? `${sensor.name}: ${customText}`
                                 : Category.getOpeningTooltip(sensor);
@@ -3240,7 +3242,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         const deviceCount = this.props.widgets.filter(w => w.parent === category.id).length;
         const status = this.state.subCategoryStatuses[String(category.id)];
         const isFloatComma = this.props.stateContext.isFloatComma;
-        const open = status ? status.openings.filter(o => o.state !== 0) : [];
+        const open = status ? status.openings.filter(o => o.state !== 0 && !this.isOpenGood(o)) : [];
+        // Closed although open is their good state: no shore power …
+        const missing = status ? status.openings.filter(o => o.state === 0 && this.isOpenGood(o)) : [];
 
         const parts: string[] = [];
         if (status?.temperature != null) {
@@ -3259,6 +3263,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         if (open.length) {
             parts.push(open.length === 1 ? I18n.t('wm_Open') : `${open.length} × ${I18n.t('wm_Open')}`);
         }
+        for (const sensor of missing) {
+            parts.push(this.getGoodStateText(sensor));
+        }
         if (!parts.length && deviceCount) {
             parts.push(deviceCount === 1 ? I18n.t('wm_one_device') : I18n.t('wm_n_devices', deviceCount.toString()));
         }
@@ -3266,8 +3273,15 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         if (lights) {
             dots.push({ key: 'l', color: 'light', label: status.lightsOn.join(', ') });
         }
-        if (open.length) {
-            dots.push({ key: 'o', color: 'alert', label: open.map(o => Category.getOpeningTooltip(o)).join(', ') });
+        if (open.length || missing.length) {
+            dots.push({
+                key: 'o',
+                color: 'alert',
+                label: [
+                    ...open.map(o => Category.getOpeningTooltip(o)),
+                    ...missing.map(o => this.getGoodStateText(o)),
+                ].join(', '),
+            });
         }
         if (status?.motionActive) {
             dots.push({ key: 'm', color: 'light', label: I18n.t('wm_Motion') });
@@ -3585,6 +3599,39 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         return `${label}: ${I18n.t('wm_Open')}`;
     }
 
+    /** Whether the widget of the sensor says that "open" is its good state (shore power on …) */
+    private isOpenGood(sensor: OpeningSensor): boolean {
+        const ws = sensor.widgetId ? this.props.widgetSettings[sensor.widgetId] : undefined;
+        return !!(ws as { openIsGood?: boolean } | undefined)?.openIsGood;
+    }
+
+    /** Openings that need a look: open ones, and closed ones whose good state is open */
+    private getAlertOpenings(openings: OpeningSensor[]): OpeningSensor[] {
+        return openings.filter(o => (this.isOpenGood(o) ? o.state === 0 : o.state !== 0));
+    }
+
+    /** Text of a sensor whose good state is open: the active or inactive text of its widget, else its name */
+    private getGoodStateText(sensor: OpeningSensor): string {
+        const ws = sensor.widgetId ? this.props.widgetSettings[sensor.widgetId] : undefined;
+        const label = sensor.name || (sensor.kind === 'door' ? I18n.t('wm_Door') : I18n.t('wm_Window'));
+        return (sensor.state !== 0 ? ws?.textActive : ws?.text) || label;
+    }
+
+    /** Symbol of a sensor in a chip: the icon of its widget, else a door or a window */
+    private renderOpeningChipIcon(sensor: OpeningSensor): React.JSX.Element {
+        const ws = sensor.widgetId ? this.props.widgetSettings[sensor.widgetId] : undefined;
+        const src = (sensor.state !== 0 ? ws?.iconActive || ws?.icon : ws?.icon) || sensor.icon;
+        if (src) {
+            return (
+                <Icon
+                    src={src}
+                    style={{ width: 16, height: 16 }}
+                />
+            );
+        }
+        return sensor.kind === 'door' ? <SensorDoor /> : <SensorWindow />;
+    }
+
     /** Render a default MUI icon for a widget type (used when no custom icon is set) */
     private static renderDefaultTypeIcon(type: Types, size: number): React.JSX.Element {
         const sx = { fontSize: size, color: 'grey' };
@@ -3632,7 +3679,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         const lowBatteryDevices = all.flatMap(st => st.lowBatteryDevices);
         const lightsOn = all.flatMap(st => st.lightsOn);
         const isFloatComma = this.props.stateContext.isFloatComma;
-        const open = openings.filter(o => o.state !== 0);
+        const open = openings.filter(o => o.state !== 0 && !this.isOpenGood(o));
+        // A sensor whose good state is open (shore power) gets a chip of its own: green while open, red while closed
+        const goodState = new Map<string, OpeningSensor>();
+        for (const o of openings) {
+            if (this.isOpenGood(o)) {
+                goodState.set(o.stateId, o);
+            }
+        }
         const chips: { key: string; icon?: React.ReactNode; text: string; color?: string; tooltip?: string }[] = [];
         if (temperature !== null) {
             chips.push({ key: 't', icon: <Thermostat />, text: `${formatFloat(temperature, 1, isFloatComma)}°` });
@@ -3653,6 +3707,15 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         : I18n.t('wm_n_lights_on', lightsOn.length.toString()),
                 color: 'light',
                 tooltip: lightsOn.join(', '),
+            });
+        }
+        for (const sensor of goodState.values()) {
+            chips.push({
+                key: `g-${sensor.stateId}`,
+                icon: this.renderOpeningChipIcon(sensor),
+                text: this.getGoodStateText(sensor),
+                color: sensor.state !== 0 ? 'ok' : 'alert',
+                tooltip: sensor.name || undefined,
             });
         }
         if (open.length) {
@@ -3693,7 +3756,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                         ? t.error
                                         : chip.color === 'light'
                                           ? t.warning
-                                          : theme.palette.text.primary;
+                                          : chip.color === 'ok'
+                                            ? t.success
+                                            : theme.palette.text.primary;
                                 return {
                                     height: 36,
                                     px: 1.5,
@@ -3738,8 +3803,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             return this.renderIobStatusChips();
         }
         const { temperature, power, humidity, motionActive, openings, lowBatteryDevices } = this.state.categoryStatus;
-        // Only show active openings (state !== 0) in the category header
-        const activeOpenings = openings.filter(o => o.state !== 0);
+        // Only the openings that need a look: open ones, closed ones whose good state is open
+        const activeOpenings = this.getAlertOpenings(openings);
         const hasAny =
             temperature !== null ||
             power !== null ||
@@ -3807,12 +3872,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {activeOpenings.map(sensor => {
                             const ws = sensor.widgetId ? this.props.widgetSettings[sensor.widgetId] : undefined;
-                            const customIcon = ws ? ws.iconActive || ws.icon : undefined;
+                            // Listed closed only when open is its good state (shore power missing)
+                            const closed = sensor.state === 0;
+                            const customIcon = ws ? (closed ? ws.icon : ws.iconActive || ws.icon) : undefined;
                             const iconSrc = customIcon || sensor.icon;
                             const customColor = ws?.color;
-                            const fallbackColor = Category.getOpeningColor(sensor);
+                            const fallbackColor = closed ? 'error.main' : Category.getOpeningColor(sensor);
                             const color = customColor || fallbackColor;
-                            const customText = ws?.textActive;
+                            const customText = closed ? ws?.text : ws?.textActive;
                             const tooltip = customText
                                 ? `${sensor.name}: ${customText}`
                                 : Category.getOpeningTooltip(sensor);

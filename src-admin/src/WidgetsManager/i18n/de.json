@@ -221,6 +221,8 @@
     "wm_Opacity when false": "Deckkraft, wenn falsch",
     "wm_Opacity when true": "Deckkraft, wenn wahr",
     "wm_Open": "Offen",
+    "wm_Open is the good state": "Offen ist der gute Zustand",
+    "wm_Open is the good state help": "Z.B. Landstrom: Die Statuszeile zeigt ihn offen grün mit dem aktiven Text und geschlossen rot mit dem inaktiven Text, nicht als offenes Fenster oder offene Tür",
     "wm_Open door": "Tür öffnen",
     "wm_Open in dialog": "Im Dialog öffnen",
     "wm_Open in new tab": "In neuem Tab öffnen",

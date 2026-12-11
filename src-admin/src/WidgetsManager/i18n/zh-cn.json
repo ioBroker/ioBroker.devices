@@ -221,6 +221,8 @@
     "wm_Opacity when false": "不透明度（假）",
     "wm_Opacity when true": "当为真时为不透明度",
     "wm_Open": "打开",
+    "wm_Open is the good state": "打开是正常状态",
+    "wm_Open is the good state help": "例如岸电：打开时状态栏以绿色显示激活文本，关闭时以红色显示非激活文本，而不是显示为打开的窗户或门",
     "wm_Open door": "开门",
     "wm_Open in dialog": "在对话框中打开",
     "wm_Open in new tab": "在新标签页中打开",
