@@ -10,8 +10,12 @@ import { alpha, type Theme } from '@mui/material/styles';
 /** Height of a control row: the minimum size of a touch target */
 const ROW_HEIGHT = 44;
 
+/**
+ * Ground of a button or of the bar. In the light variant it is a white veil, not a blue one: on a
+ * tile that is on (cream, pink, mint) a blue veil showed as the blue-grey surface again.
+ */
 function plate(theme: Theme): string {
-    return theme.palette.mode === 'dark' ? alpha('#FFFFFF', 0.07) : alpha('#005894', 0.08);
+    return theme.palette.mode === 'dark' ? alpha('#FFFFFF', 0.07) : alpha('#FFFFFF', 0.62);
 }
 
 /** Selected part of a control: the tint of the kind, or the raised surface for a neutral choice */
@@ -20,8 +24,9 @@ function selected(theme: Theme, accent: string | undefined): Record<string, unkn
         return { background: alpha(accent, theme.palette.mode === 'dark' ? 0.24 : 0.2), color: accent };
     }
     return {
-        background: theme.palette.mode === 'dark' ? '#052E57' : '#C8DAEC',
+        background: theme.palette.mode === 'dark' ? '#052E57' : '#FFFFFF',
         color: theme.palette.text.primary,
+        ...(theme.palette.mode === 'dark' ? {} : { boxShadow: '0 1px 3px rgba(0,88,148,0.18)' }),
     };
 }
 
