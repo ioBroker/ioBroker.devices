@@ -43,7 +43,9 @@ export type WmThemeId =
     | 'cleanLight'
     | 'styling-grey'
     | 'auraDark'
-    | 'auraLight';
+    | 'auraLight'
+    | 'iobrokerDark'
+    | 'iobrokerLight';
 
 export interface CategorySettings {
     /** View permissions of this category (see WidgetsManager/PERMISSIONS.md) */
@@ -771,6 +773,8 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                             <MenuItem value="styling-grey">{I18n.t('wm_theme_styling-grey')}</MenuItem>
                             <MenuItem value="auraDark">{I18n.t('wm_theme_auraDark')}</MenuItem>
                             <MenuItem value="auraLight">{I18n.t('wm_theme_auraLight')}</MenuItem>
+                            <MenuItem value="iobrokerDark">{I18n.t('wm_theme_iobrokerDark')}</MenuItem>
+                            <MenuItem value="iobrokerLight">{I18n.t('wm_theme_iobrokerLight')}</MenuItem>
                         </TextField>
                     ) : null}
 

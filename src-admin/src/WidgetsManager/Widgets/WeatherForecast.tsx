@@ -2,7 +2,12 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { WbCloudy, ArrowUpward, ArrowDownward } from '@mui/icons-material';
 
-import WidgetGeneric, { isNeumorphicTheme, type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import WidgetGeneric, {
+    isNeumorphicTheme,
+    type WidgetGenericProps,
+    type WidgetGenericState,
+    isIoBrokerTheme,
+} from './Generic';
 import { hideBaseFields } from '../configUtils';
 import { translateWeather } from './weatherTranslations';
 import type { ConfigItemPanel } from '@iobroker/json-config';
@@ -416,7 +421,7 @@ export class WidgetWeatherForecast extends WidgetGeneric<WidgetWeatherForecastSt
                             lineHeight: 1.3,
                             overflow: 'hidden',
                             whiteSpace: 'nowrap',
-                            fontSize: 'max(0.875rem, 9cqi)',
+                            fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 9cqi)',
                             textOverflow: 'ellipsis',
                             ...(isNeumorphicTheme(theme)
                                 ? {

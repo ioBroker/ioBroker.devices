@@ -31,6 +31,9 @@ interface WidgetBlindButtonsState extends WidgetGenericState {
 const TILT_DIRECTION_TIMEOUT_MS = 20_000;
 
 export class WidgetBlindButtons extends WidgetGeneric<WidgetBlindButtonsState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly stopId: string | null;
     private readonly openId: string | null;
     private readonly closeId: string | null;

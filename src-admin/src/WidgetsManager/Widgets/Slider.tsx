@@ -97,6 +97,9 @@ interface WidgetSliderState extends WidgetGenericState {
 }
 
 export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly actualId: string | null;
 
@@ -794,7 +797,7 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                             '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
 
                     <Box>
@@ -1200,7 +1203,7 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                                 justifyContent: 'center',
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
                     </Box>
 

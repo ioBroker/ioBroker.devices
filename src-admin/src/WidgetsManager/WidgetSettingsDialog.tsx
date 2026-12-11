@@ -21,7 +21,7 @@ import type { AdminConnection } from '@iobroker/socket-client';
 
 import { type WidgetSettingsBase } from '../../../packages/dm-widgets/src/index';
 import { SIZE_OPTIONS } from './CustomWidgetConfigs';
-import { getConfigDefault } from './configUtils';
+import { getConfigDefault, SIZE_OPTIONS_WITH_SMALL } from './configUtils';
 import type { WidgetGroup } from './groupUtils';
 import GroupSelector from './GroupSelector';
 import ConfigIconSelect from './Components/ConfigIconSelect';
@@ -69,6 +69,8 @@ interface WidgetSettingsDialogProps {
     categoryOptions?: CategoryOption[];
     /** Whether the multi-user permissions are switched on (root category setting) */
     multiUser?: boolean;
+    /** The widget can be shown as a small 1\u00D7\u00BD tile (see `widgetSupportsSmallSize`) */
+    supportsSmallSize?: boolean;
 }
 
 /** Custom component registry */
@@ -87,7 +89,7 @@ function buildSchema(props: WidgetSettingsDialogProps): ConfigItemPanel {
         size: {
             type: 'select',
             label: 'wm_Size',
-            options: SIZE_OPTIONS,
+            options: props.supportsSmallSize ? SIZE_OPTIONS_WITH_SMALL : SIZE_OPTIONS,
             default: '1x1',
             format: 'radio',
             horizontal: true,
@@ -145,6 +147,17 @@ function buildSchema(props: WidgetSettingsDialogProps): ConfigItemPanel {
             throw new Error('Only panel is supported as root component');
         }
         Object.assign(items, props.configSchema.schema.items);
+    }
+
+    // A widget with its own size list (e.g. with 2\u00D72) that can be shown small still gets 1\u00D7\u00BD
+    const sizeItem = items.size as ConfigItemAny & { options?: { value: string; label: string }[] };
+    if (props.supportsSmallSize && sizeItem?.options && !sizeItem.options.some(o => o.value === '1x0.5')) {
+        const small = SIZE_OPTIONS_WITH_SMALL.find(o => o.value === '1x0.5')!;
+        const pos = sizeItem.options.findIndex(o => o.value === '1x1') + 1;
+        items.size = {
+            ...sizeItem,
+            options: [...sizeItem.options.slice(0, pos), small, ...sizeItem.options.slice(pos)],
+        } as ConfigItemAny;
     }
 
     return {

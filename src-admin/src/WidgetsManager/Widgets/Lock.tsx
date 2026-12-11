@@ -25,6 +25,9 @@ interface WidgetLockState extends WidgetGenericState {
 }
 
 export class WidgetLock extends WidgetGeneric<WidgetLockState, LockWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly listenId: string | null;
     private readonly openId: string | null;

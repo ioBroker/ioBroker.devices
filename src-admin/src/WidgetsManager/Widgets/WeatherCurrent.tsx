@@ -26,6 +26,9 @@ interface WidgetWeatherCurrentState extends WidgetGenericState {
 }
 
 export class WidgetWeatherCurrent extends WidgetGeneric<WidgetWeatherCurrentState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     static override getConfigSchema(): { name: string; schema: ConfigItemPanel } {
         return {
             name: 'WeatherCurrent',
@@ -184,7 +187,24 @@ export class WidgetWeatherCurrent extends WidgetGeneric<WidgetWeatherCurrentStat
         return this.renderWeatherIcon(40);
     }
 
+    /** Big value of the ioBroker frame: the temperature */
+    protected renderTileValue(): React.ReactNode {
+        const { temperature } = this.state;
+        return temperature != null ? `${formatFloat(temperature, 1, this.props.stateContext.isFloatComma)}°` : null;
+    }
+
+    /** The weather adds to the temperature, it does not repeat it */
+    // eslint-disable-next-line class-methods-use-this
+    protected statusRepeatsValue(): boolean {
+        return false;
+    }
+
     protected renderTileStatus(): React.JSX.Element | null {
+        // In the ioBroker frame the temperature is the big value; the status line is the weather
+        if (this.usesIoBrokerFrame()) {
+            const { weather } = this.state;
+            return weather ? <Typography variant="caption">{translateWeather(weather)}</Typography> : null;
+        }
         const size = this.props.settings?.size || '1x1';
         if (size !== '1x1') {
             return null;
@@ -223,6 +243,19 @@ export class WidgetWeatherCurrent extends WidgetGeneric<WidgetWeatherCurrentStat
 
     protected renderTileAction(): React.JSX.Element {
         const { temperature, weather, humidity, windSpeed, windDirection, pressure } = this.state;
+        // ioBroker frame: the weather is already the status line, the action is the big temperature
+        if (this.usesIoBrokerFrame()) {
+            return (
+                <Typography
+                    component="div"
+                    sx={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
+                >
+                    {temperature != null
+                        ? `${formatFloat(temperature, 1, this.props.stateContext.isFloatComma)}°`
+                        : '—'}
+                </Typography>
+            );
+        }
 
         return (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, overflow: 'hidden' }}>

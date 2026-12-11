@@ -40,6 +40,9 @@ interface WidgetVacuumCleanerState extends WidgetGenericState {
 type StateChangeHandler = (id: string, state: ioBroker.State) => void;
 
 export class WidgetVacuumCleaner extends WidgetGeneric<WidgetVacuumCleanerState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly powerId: string | null;
     private readonly pauseId: string | null;
     private readonly modeId: string | null;

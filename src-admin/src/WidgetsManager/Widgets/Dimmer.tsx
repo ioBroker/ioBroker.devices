@@ -13,6 +13,7 @@ import WidgetGeneric, {
     type WidgetGenericState,
 } from './Generic';
 import TouchSafeSlider from './TouchSafeSlider';
+import { IobBar, IobSegmented } from './iobControls';
 import { TOUCH_ACTION, TouchGestureGuard } from './touchGesture';
 import { SIZE_OPTIONS_WITH_2X2 } from '../configUtils';
 import type { ConfigItemPanel } from '@iobroker/json-config';
@@ -107,6 +108,12 @@ export class WidgetDimmer<
     TState extends WidgetDimmerState = WidgetDimmerState,
     TSettings extends DimmerWidgetSettings = DimmerWidgetSettings,
 > extends WidgetGeneric<TState, TSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
+    /** The tile works as a 1\u00D7\u00BD tile too: symbol, name and brightness (see `widgetSupportsSmallSize`) */
+    static supportsSmallSize = true;
+
     protected readonly setId: string | null;
     protected readonly actualId: string | null;
     protected readonly onSetId: string | null;
@@ -590,6 +597,50 @@ export class WidgetDimmer<
         return this.isTileActive() ? percentText(this.state.brightness) : I18n.t('wm_Off');
     }
 
+    /** Big value of the ioBroker frame: the brightness, "Off" while off */
+    protected renderTileValue(): React.ReactNode {
+        return this.getValueText();
+    }
+
+    /**
+     * Row of the ioBroker frame (2×1): the filled bar is the slider. A light that can only be
+     * switched gets Off / On instead.
+     */
+    protected renderTileControls(): React.JSX.Element | null {
+        const accent = this.getAccentColor() || '#FFC24B';
+        if (!this.setId) {
+            if (!this.onSetId) {
+                return null;
+            }
+            return (
+                <IobSegmented
+                    value={this.state.isOn ? 'on' : 'off'}
+                    options={[
+                        { value: 'off', label: I18n.t('wm_Off') },
+                        { value: 'on', label: I18n.t('wm_On') },
+                    ]}
+                    accent={accent}
+                    accentValue="on"
+                    disabled={this.isReadOnly}
+                    onChange={value => {
+                        if ((value === 'on') !== this.state.isOn) {
+                            this.toggleOnOff();
+                        }
+                    }}
+                />
+            );
+        }
+        return (
+            <IobBar
+                percent={this.getFillPercent()}
+                accent={accent}
+                ariaLabel={I18n.t('wm_Brightness')}
+                disabled={this.isReadOnly}
+                onCommit={percent => this.applyBrightness(percent)}
+            />
+        );
+    }
+
     /** How high the 1×1 tile is filled, in % */
     protected getFillPercent(): number {
         return this.isTileActive() ? this.state.brightness : 0;
@@ -882,7 +933,7 @@ export class WidgetDimmer<
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
                     <Box sx={{ position: 'relative', minWidth: 0 }}>
                         <Typography
@@ -1219,7 +1270,7 @@ export class WidgetDimmer<
                     '& img': { width: '1em !important', height: '1em !important' },
                 }}
             >
-                {this.renderTileIcon()}
+                {this.renderTileIconPlate()}
             </Box>
         );
     }

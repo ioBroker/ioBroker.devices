@@ -152,7 +152,7 @@ export interface WmAcl {
  * Size of a tile: columns × rows of the grid. `full` spans the whole row, whatever the number of
  * columns the screen has; its height is ½ (80px, like 2×½), one or two rows.
  */
-export type WidgetSize = '1x1' | '2x0.5' | '2x1' | '2x2' | 'fullx0.5' | 'fullx1' | 'fullx2';
+export type WidgetSize = '1x1' | '1x0.5' | '2x0.5' | '2x1' | '2x2' | 'fullx0.5' | 'fullx1' | 'fullx2';
 
 export interface WidgetSettingsBase {
     size: WidgetSize;

@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Dialog, IconButton, Typography } from '@mui/material';
 import { alpha, type Theme } from '@mui/material/styles';
 import {
+    Pause,
     PlayArrow,
     SkipPrevious,
     SkipNext,
@@ -15,6 +16,7 @@ import {
 import { I18n, IconPlayPause } from '@iobroker/gui-components';
 
 import WidgetGeneric, { isNeumorphicTheme, type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import { IobButtonRow } from './iobControls';
 import TouchSafeSlider from './TouchSafeSlider';
 
 interface WidgetMediaPlayerState extends WidgetGenericState {
@@ -33,6 +35,9 @@ interface WidgetMediaPlayerState extends WidgetGenericState {
 type StateChangeHandler = (id: string, state: ioBroker.State) => void;
 
 export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly stateId: string | null;
     private readonly playId: string | null;
     private readonly pauseId: string | null;
@@ -375,6 +380,40 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
             >
                 <VolumeOff sx={{ fontSize: size * 0.6, color: '#fff' }} />
             </Box>
+        );
+    }
+
+    /** Row of the ioBroker frame (2×1, 2×2): previous, play/pause, next */
+    protected renderTileControls(): React.JSX.Element | null {
+        if (!this.stateId && !this.playId && !this.pauseId) {
+            return null;
+        }
+        const { playing } = this.state;
+        const buttons: Parameters<typeof IobButtonRow>[0]['buttons'] = [];
+        if (this.prevId) {
+            buttons.push({
+                key: 'prev',
+                label: <SkipPrevious />,
+                ariaLabel: I18n.t('wm_Previous'),
+                onClick: this.onPrev,
+            });
+        }
+        buttons.push({
+            key: 'play',
+            label: playing ? <Pause /> : <PlayArrow />,
+            ariaLabel: playing ? I18n.t('wm_Pause') : I18n.t('wm_Play'),
+            onClick: this.togglePlay,
+            highlight: true,
+            disabled: this.isReadOnly,
+        });
+        if (this.nextId) {
+            buttons.push({ key: 'next', label: <SkipNext />, ariaLabel: I18n.t('wm_Next'), onClick: this.onNext });
+        }
+        return (
+            <IobButtonRow
+                buttons={buttons}
+                accent={this.getAccentColor() || '#7EC3F3'}
+            />
         );
     }
 
@@ -1167,6 +1206,15 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
     // ── Main render ──────────────────────────────────────────────────
 
     render(): React.JSX.Element {
+        // The ioBroker themes draw the player in the shared frame, with prev/play/next below
+        if (this.usesIoBrokerFrame()) {
+            return (
+                <>
+                    {super.render()}
+                    {this.renderPlayerDialog()}
+                </>
+            );
+        }
         const size = this.props.settings?.size || '1x1';
         let widget: React.JSX.Element;
         if (size === '2x0.5') {

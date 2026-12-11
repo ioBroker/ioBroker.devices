@@ -139,6 +139,7 @@ import type {
 } from '../../../packages/dm-widgets/src/index';
 import { WidgetGeneric, getTileStyles } from './Widgets/Generic';
 import { AURA_PIT_RESET, AURA_STAGGER, AuraPointerLight, isAuraTheme } from './auraTheme';
+import { IOBROKER_DISPLAY_FONT, getIoBrokerTokens, isIoBrokerPreset } from './iobrokerTheme';
 
 interface CategoryProps {
     category: CategoryInfo;
@@ -213,6 +214,8 @@ interface CategoryStatus {
     motionActive: boolean;
     openings: OpeningSensor[];
     lowBatteryDevices: LowBatteryDevice[];
+    /** Names of the lights that are on */
+    lightsOn: string[];
 }
 
 interface CategoryState {
@@ -240,6 +243,7 @@ const DEFAULT_CATEGORY_STATUS: CategoryStatus = {
     motionActive: false,
     openings: [],
     lowBatteryDevices: [],
+    lightsOn: [],
 };
 
 // Match common active-power detector roles (e.g. value.power, level.power, *.power.*, watt).
@@ -252,7 +256,35 @@ const POWER_ROLE_PATTERN = /(?:^|\.)value\.power(?:\.|$)|(?:^|\.)power(?:\.|$)|w
 //   consum*/energy/kwh -> energy, not power (kWh)
 const NON_WATT_POWER_PATTERN = /factor|reactive|apparent|consum|energy|kwh/i;
 
-type StatusRole = 'temperature' | 'power' | 'humidity' | 'motion' | 'window' | 'door' | 'lowbat' | 'battery' | 'sensor';
+type StatusRole =
+    | 'temperature'
+    | 'power'
+    | 'humidity'
+    | 'motion'
+    | 'window'
+    | 'door'
+    | 'lowbat'
+    | 'battery'
+    | 'sensor'
+    | 'light';
+
+/** Device types that count as a light that is on in the state of a place */
+const LIGHT_TYPES: string[] = [
+    Types.light,
+    Types.dimmer,
+    Types.ct,
+    Types.rgb,
+    Types.rgbSingle,
+    Types.rgbwSingle,
+    Types.hue,
+    Types.cie,
+];
+
+/**
+ * States that tell whether a light is on, best first: the on/off feedback, the on/off command,
+ * then the brightness (on above 0).
+ */
+const LIGHT_ON_STATES = ['ON_ACTUAL', 'ON', 'ON_SET', 'SWITCH', 'ACTUAL', 'SET', 'DIMMER', 'BRIGHTNESS'];
 
 interface StatusSubscription {
     stateId: string;
@@ -345,6 +377,17 @@ function GridCell(props: { gridSpan: GridSpan | undefined; children: React.React
 
 /** Width a category tile wants for itself; see `Category.categoryGridColumns`. */
 const CATEGORY_MIN_PX = 560;
+
+/** Page title in the ioBroker themes: the display font of the brand, which reads wide, so 22px */
+const IOB_TITLE_SX = {
+    fontFamily: IOBROKER_DISPLAY_FONT,
+    fontWeight: 400,
+    fontSize: 22,
+    letterSpacing: '-0.02em',
+} as const;
+
+/** Width of a room card in the ioBroker themes: two fit on a 390px phone */
+const IOB_ROOM_MIN_PX = 160;
 
 /**
  * Span of one grid cell. Together with the wrapper element every item is rendered into, this is
@@ -1851,9 +1894,15 @@ export default class Category extends Component<CategoryProps, CategoryState> {
      * categories gets a grid of its own: one tile below ~{@link CATEGORY_MIN_PX}, then two, three,
      * four as the screen grows. The widget scale moves the threshold with everything else.
      */
+    /** True while the widget GUI shows one of the ioBroker themes */
+    private get iobLook(): boolean {
+        return isIoBrokerPreset(this.props.stateContext.wmPreset);
+    }
+
     // eslint-disable-next-line react/no-unused-class-component-methods
     get categoryGridColumns(): string {
-        const minPx = Math.round(CATEGORY_MIN_PX * (this.state.widgetScale / 100));
+        // The ioBroker themes show rooms as cards, two side by side on a phone
+        const minPx = Math.round((this.iobLook ? IOB_ROOM_MIN_PX : CATEGORY_MIN_PX) * (this.state.widgetScale / 100));
         return `repeat(auto-fill, minmax(min(100%, ${minPx}px), 1fr))`;
     }
 
@@ -2031,6 +2080,27 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 }
             }
 
+            // Lights: whether they are on, for "3 lights on" in the state of the place. An extra
+            // subscription next to the 'sensor' one above, which the icon previews read.
+            if (LIGHT_TYPES.includes(type)) {
+                let onState: { id?: string } | undefined;
+                for (const name of LIGHT_ON_STATES) {
+                    onState = w.control.states.find(s => s.name === name && s.id);
+                    if (onState) {
+                        break;
+                    }
+                }
+                if (
+                    onState?.id &&
+                    !this.statusSubs.some(
+                        s => s.stateId === onState.id && s.categoryId === categoryId && s.role === 'light',
+                    )
+                ) {
+                    this.statusSubs.push({ stateId: onState.id, role: 'light', widgetName: wName, categoryId });
+                    this.props.stateContext.getState(onState.id, this.onStatusChange);
+                }
+            }
+
             // Subscribe to battery indicators for ALL widget types
             const lowbatState = w.control.states.find(s => s.name === 'LOWBAT');
             if (
@@ -2200,6 +2270,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         const lowBatteryDevices: LowBatteryDevice[] = [];
         // Track which device names already flagged as low battery (avoid duplicates from LOWBAT + BATTERY)
         const lowBatNames = new Set<string>();
+        const lightsOn: string[] = [];
 
         for (const sub of subs) {
             const val = values[sub.stateId];
@@ -2219,6 +2290,12 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         icon: sub.widgetIcon,
                         widgetId: sub.widgetId,
                     });
+                    break;
+                case 'light':
+                    // Boolean on/off, or a brightness above 0
+                    if (val === true || (typeof val === 'number' && val > 0) || val === 'true') {
+                        lightsOn.push(sub.widgetName || sub.stateId);
+                    }
                     break;
                 case 'lowbat':
                     if (val && sub.widgetName && !lowBatNames.has(sub.widgetName)) {
@@ -2243,7 +2320,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             }
         }
 
-        return { temperature, power, humidity, motionActive, openings, lowBatteryDevices };
+        return { temperature, power, humidity, motionActive, openings, lowBatteryDevices, lightsOn };
     }
 
     /** Extract the per-metric room-value source settings for a category. */
@@ -2590,9 +2667,11 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         position: 'relative',
                         ...(size === '2x0.5'
                             ? { gridColumn: 'span 2', height: 80 }
-                            : size === '2x1'
-                              ? { gridColumn: 'span 2', aspectRatio: '2' }
-                              : { aspectRatio: '1' }),
+                            : size === '1x0.5'
+                              ? { height: 80 }
+                              : size === '2x1'
+                                ? { gridColumn: 'span 2', aspectRatio: '2' }
+                                : { aspectRatio: '1' }),
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
@@ -3145,8 +3224,175 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         );
     }
 
+    /**
+     * A room as a card (ioBroker themes): its symbol on a plate in the room colour, dots for what
+     * needs a look (open window, motion, weak battery), the name and one line of state below.
+     */
+    private renderIobRoomCard(
+        category: CategoryInfo,
+        isDropTarget?: boolean,
+        isForbidden?: boolean,
+    ): React.JSX.Element {
+        const icon = this.state.icons[category.id];
+        const name = this.state.names[category.id] ?? '...';
+        const tileCatSettings = this.props.categorySettings[String(category.id)];
+        const tileColor = normalizeColor(this.state.colors[category.id] || tileCatSettings?.color);
+        const deviceCount = this.props.widgets.filter(w => w.parent === category.id).length;
+        const status = this.state.subCategoryStatuses[String(category.id)];
+        const isFloatComma = this.props.stateContext.isFloatComma;
+        const open = status ? status.openings.filter(o => o.state !== 0) : [];
+
+        const parts: string[] = [];
+        if (status?.temperature != null) {
+            parts.push(`${formatFloat(status.temperature, 1, isFloatComma)}°`);
+        }
+        if (status?.humidity != null) {
+            parts.push(`${Math.round(status.humidity)} %`);
+        }
+        if (status?.power != null) {
+            parts.push(Category.formatPower(status.power, isFloatComma));
+        }
+        const lights = status?.lightsOn.length || 0;
+        if (lights) {
+            parts.push(lights === 1 ? I18n.t('wm_one_light_on') : I18n.t('wm_n_lights_on', lights.toString()));
+        }
+        if (open.length) {
+            parts.push(open.length === 1 ? I18n.t('wm_Open') : `${open.length} × ${I18n.t('wm_Open')}`);
+        }
+        if (!parts.length && deviceCount) {
+            parts.push(deviceCount === 1 ? I18n.t('wm_one_device') : I18n.t('wm_n_devices', deviceCount.toString()));
+        }
+        const dots: { key: string; color: 'alert' | 'light'; label: string }[] = [];
+        if (lights) {
+            dots.push({ key: 'l', color: 'light', label: status.lightsOn.join(', ') });
+        }
+        if (open.length) {
+            dots.push({ key: 'o', color: 'alert', label: open.map(o => Category.getOpeningTooltip(o)).join(', ') });
+        }
+        if (status?.motionActive) {
+            dots.push({ key: 'm', color: 'light', label: I18n.t('wm_Motion') });
+        }
+        if (status?.lowBatteryDevices.length) {
+            dots.push({
+                key: 'b',
+                color: 'alert',
+                label: status.lowBatteryDevices.map(d => d.name).join(', '),
+            });
+        }
+
+        return (
+            <ButtonBase
+                id={String(category.id)}
+                key={category.id}
+                component="div"
+                onClick={() => this.props.onNavigate(category)}
+                sx={theme => ({
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'stretch',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                    width: '100%',
+                    minHeight: 112,
+                    textAlign: 'left',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    ...getTileStyles(theme, false),
+                    p: '14px',
+                    outline: isForbidden ? '2px dashed #f44336' : isDropTarget ? '2px dashed #4dabf5' : 'none',
+                    outlineOffset: -2,
+                })}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                    <Box
+                        sx={theme => {
+                            const c = tileColor || theme.palette.primary.main;
+                            return {
+                                width: 44,
+                                height: 44,
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: alpha(c, theme.palette.mode === 'dark' ? 0.18 : 0.16),
+                                color: c,
+                            };
+                        }}
+                    >
+                        {icon ? (
+                            <Icon
+                                src={icon}
+                                style={{ width: 22, height: 22, color: tileColor || undefined }}
+                                styleUTF8={{ marginTop: 0, height: 'auto', lineHeight: 1, fontSize: 22 }}
+                            />
+                        ) : (
+                            <MeetingRoom sx={{ fontSize: 22 }} />
+                        )}
+                    </Box>
+                    {dots.length ? (
+                        <Box sx={{ display: 'flex', gap: '4px', pt: 0.5 }}>
+                            {dots.map(dot => (
+                                <Tooltip
+                                    key={dot.key}
+                                    title={dot.label}
+                                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                                >
+                                    <Box
+                                        aria-label={dot.label}
+                                        sx={theme => {
+                                            const t = getIoBrokerTokens(
+                                                theme.palette.mode === 'dark' ? 'dark' : 'light',
+                                            );
+                                            return {
+                                                width: 8,
+                                                height: 8,
+                                                borderRadius: '50%',
+                                                background: dot.color === 'alert' ? t.error : '#FFC24B',
+                                            };
+                                        }}
+                                    />
+                                </Tooltip>
+                            ))}
+                        </Box>
+                    ) : null}
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                        sx={{
+                            fontSize: 15,
+                            fontWeight: 700,
+                            lineHeight: 1.3,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {name}
+                    </Typography>
+                    {parts.length ? (
+                        <Typography
+                            sx={{
+                                fontSize: 13,
+                                lineHeight: 1.35,
+                                color: 'text.secondary',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                            }}
+                        >
+                            {parts.join(' · ')}
+                        </Typography>
+                    ) : null}
+                </Box>
+            </ButtonBase>
+        );
+    }
+
     // eslint-disable-next-line react/no-unused-class-component-methods
     renderCategoryTile(category: CategoryInfo, isDropTarget?: boolean, isForbidden?: boolean): React.JSX.Element {
+        if (this.iobLook) {
+            return this.renderIobRoomCard(category, isDropTarget, isForbidden);
+        }
         const icon = this.state.icons[category.id];
         const name = this.state.names[category.id] ?? '...';
         const tileCatSettings = this.props.categorySettings[String(category.id)];
@@ -3371,7 +3617,126 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         return 'warning.main';
     }
 
+    /**
+     * The state of the place as a row of chips (ioBroker themes): plain values neutral, what needs a
+     * look in its colour — an open window, motion, a weak battery.
+     */
+    private renderIobStatusChips(): React.JSX.Element | null {
+        const own = this.state.categoryStatus;
+        const { temperature, power, humidity } = own;
+        // What needs a look counts for the places on this page too: the start page then says
+        // "3 lights on" for the whole home, not only for the devices placed on it directly
+        const all = [own, ...Object.values(this.state.subCategoryStatuses)];
+        const motionActive = all.some(st => st.motionActive);
+        const openings = all.flatMap(st => st.openings);
+        const lowBatteryDevices = all.flatMap(st => st.lowBatteryDevices);
+        const lightsOn = all.flatMap(st => st.lightsOn);
+        const isFloatComma = this.props.stateContext.isFloatComma;
+        const open = openings.filter(o => o.state !== 0);
+        const chips: { key: string; icon?: React.ReactNode; text: string; color?: string; tooltip?: string }[] = [];
+        if (temperature !== null) {
+            chips.push({ key: 't', icon: <Thermostat />, text: `${formatFloat(temperature, 1, isFloatComma)}°` });
+        }
+        if (humidity !== null) {
+            chips.push({ key: 'h', icon: <WaterDrop />, text: `${Math.round(humidity)} %` });
+        }
+        if (power !== null) {
+            chips.push({ key: 'p', icon: <ElectricBolt />, text: Category.formatPower(power, isFloatComma) });
+        }
+        if (lightsOn.length) {
+            chips.push({
+                key: 'l',
+                icon: <Lightbulb />,
+                text:
+                    lightsOn.length === 1
+                        ? I18n.t('wm_one_light_on')
+                        : I18n.t('wm_n_lights_on', lightsOn.length.toString()),
+                color: 'light',
+                tooltip: lightsOn.join(', '),
+            });
+        }
+        if (open.length) {
+            chips.push({
+                key: 'o',
+                icon: open[0].kind === 'door' ? <SensorDoor /> : <SensorWindow />,
+                text: open.length === 1 ? open[0].name || I18n.t('wm_Open') : `${open.length} × ${I18n.t('wm_Open')}`,
+                color: 'alert',
+                tooltip: open.map(o => Category.getOpeningTooltip(o)).join(', '),
+            });
+        }
+        if (motionActive) {
+            chips.push({ key: 'm', icon: <DirectionsRun />, text: I18n.t('wm_Motion'), color: 'light' });
+        }
+        if (lowBatteryDevices.length) {
+            chips.push({
+                key: 'b',
+                icon: <BatteryAlert />,
+                text: lowBatteryDevices.length > 1 ? String(lowBatteryDevices.length) : lowBatteryDevices[0].name,
+                color: 'alert',
+                tooltip: lowBatteryDevices.map(d => `${d.name}${d.level != null ? `: ${d.level}%` : ''}`).join(', '),
+            });
+        }
+        if (!chips.length) {
+            return null;
+        }
+        return (
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2, px: 0.5 }}>
+                {chips.map(chip => {
+                    const el = (
+                        <Box
+                            key={chip.key}
+                            sx={theme => {
+                                const dark = theme.palette.mode === 'dark';
+                                const t = getIoBrokerTokens(dark ? 'dark' : 'light');
+                                const ink =
+                                    chip.color === 'alert'
+                                        ? t.error
+                                        : chip.color === 'light'
+                                          ? t.warning
+                                          : theme.palette.text.primary;
+                                return {
+                                    height: 36,
+                                    px: 1.5,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.75,
+                                    borderRadius: '999px',
+                                    fontSize: 13,
+                                    fontWeight: 500,
+                                    whiteSpace: 'nowrap',
+                                    color: ink,
+                                    background: chip.color ? alpha(ink, dark ? 0.16 : 0.12) : t.surface,
+                                    '& .MuiSvgIcon-root': {
+                                        fontSize: 16,
+                                        color: chip.color ? ink : dark ? '#7EC3F3' : '#3A678C',
+                                    },
+                                };
+                            }}
+                        >
+                            {chip.icon}
+                            {chip.text}
+                        </Box>
+                    );
+                    return chip.tooltip ? (
+                        <Tooltip
+                            key={chip.key}
+                            title={chip.tooltip}
+                            slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                        >
+                            {el}
+                        </Tooltip>
+                    ) : (
+                        el
+                    );
+                })}
+            </Box>
+        );
+    }
+
     renderCategoryStatus(): React.JSX.Element | null {
+        if (this.iobLook) {
+            return this.renderIobStatusChips();
+        }
         const { temperature, power, humidity, motionActive, openings, lowBatteryDevices } = this.state.categoryStatus;
         // Only show active openings (state !== 0) in the category header
         const activeOpenings = openings.filter(o => o.state !== 0);
@@ -3698,6 +4063,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                         sx={{
                                             fontWeight: 700,
                                             flex: 1,
+                                            ...(this.iobLook ? IOB_TITLE_SX : {}),
                                             color: catColor || undefined,
                                             overflow: 'hidden',
                                             textOverflow: 'ellipsis',
@@ -3731,16 +4097,28 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                             />
                                         ) : null;
                                     })()}
-                                    <Typography
-                                        variant="h5"
-                                        sx={{
-                                            fontWeight: 700,
-                                            flex: 1,
-                                            color: catColor || undefined,
-                                        }}
-                                    >
-                                        {displayName}
-                                    </Typography>
+                                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                                        {this.iobLook ? (
+                                            <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.4 }}>
+                                                {new Date().toLocaleDateString(this.props.stateContext.language, {
+                                                    weekday: 'long',
+                                                    day: 'numeric',
+                                                    month: 'long',
+                                                })}
+                                            </Typography>
+                                        ) : null}
+                                        <Typography
+                                            variant="h5"
+                                            sx={{
+                                                fontWeight: 700,
+                                                flex: 1,
+                                                ...(this.iobLook ? IOB_TITLE_SX : {}),
+                                                color: catColor || undefined,
+                                            }}
+                                        >
+                                            {displayName}
+                                        </Typography>
+                                    </Box>
                                 </>
                             )}
                             {this.props.onAddCustomWidget && categoryId !== '__favorites__' ? (

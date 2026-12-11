@@ -10,6 +10,7 @@ import WidgetGeneric, {
     type WidgetGenericSettings,
     type WidgetGenericProps,
     type WidgetGenericState,
+    isIoBrokerTheme,
 } from './Generic';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -527,7 +528,7 @@ export class WidgetTank extends WidgetGeneric<WidgetTankState, TankWidgetSetting
                                 lineHeight: 1.3,
                                 overflow: 'hidden',
                                 whiteSpace: 'nowrap',
-                                fontSize: 'max(0.875rem, 9cqi)',
+                                fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 9cqi)',
                                 ...(isNeumorphicTheme(theme)
                                     ? {
                                           textTransform: 'uppercase' as const,

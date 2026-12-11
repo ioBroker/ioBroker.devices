@@ -34,6 +34,9 @@ export interface WidgetFanBaseState extends WidgetGenericState {
 }
 
 export abstract class WidgetFanBase extends WidgetGeneric<WidgetFanBaseState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly powerId: string | null;
     private readonly speedId: string | null;
     private readonly speedLevelId: string | null;
@@ -521,8 +524,7 @@ export abstract class WidgetFanBase extends WidgetGeneric<WidgetFanBaseState> {
      * which renders the same information — showing both at once would print it twice on one tile.
      */
     protected renderTileStatus(): React.JSX.Element | null {
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
         return this.renderStatusContent('caption');
@@ -750,7 +752,7 @@ export abstract class WidgetFanBase extends WidgetGeneric<WidgetFanBaseState> {
 
                     <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2, ...dimmedSx }}>
                         <Box sx={{ fontSize: 64, '& .MuiSvgIcon-root': { fontSize: 'inherit !important' } }}>
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
                     </Box>
 

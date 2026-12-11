@@ -15,6 +15,9 @@ interface WidgetGateState extends WidgetGenericState {
 }
 
 export class WidgetGate extends WidgetGeneric<WidgetGateState> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly setId: string | null;
     private readonly actualId: string | null;
     private readonly stopId: string | null;

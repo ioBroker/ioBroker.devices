@@ -10,6 +10,7 @@ import WidgetGeneric, {
     type WidgetGenericProps,
     isNeumorphicTheme,
     formatFloat,
+    isIoBrokerTheme,
 } from './Generic';
 import ChartDialog from './ChartDialog';
 import type { CustomWidgetBase } from '../../../../packages/dm-widgets/src/index';
@@ -667,7 +668,7 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                                 lineHeight: 1.3,
                                 overflow: 'hidden',
                                 whiteSpace: 'nowrap',
-                                fontSize: 'max(0.875rem, 9cqi)',
+                                fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 9cqi)',
                                 ...(isNeumorphicTheme(theme)
                                     ? {
                                           textTransform: 'uppercase' as const,
@@ -787,7 +788,7 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                             noWrap
                             sx={theme => ({
                                 fontWeight: 600,
-                                fontSize: 'max(0.875rem, 4.5cqi)',
+                                fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 4.5cqi)',
                                 ...(isNeumorphicTheme(theme)
                                     ? {
                                           textTransform: 'uppercase' as const,

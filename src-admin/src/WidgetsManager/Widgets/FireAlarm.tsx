@@ -26,6 +26,9 @@ interface WidgetFireAlarmState extends WidgetGenericState {
 }
 
 export class WidgetFireAlarm extends WidgetGeneric<WidgetFireAlarmState, AlarmWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly actualId: string | null;
     /** A combined smoke and CO detector stays one device and reports carbon monoxide separately */
     private readonly coId: string | null;
@@ -275,8 +278,7 @@ export class WidgetFireAlarm extends WidgetGeneric<WidgetFireAlarmState, AlarmWi
     protected renderTileStatus(): React.JSX.Element | null {
         // Every layout but the 1x1 shows the same text through renderTileAction — rendering it here
         // as well printed it twice on one tile.
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
 

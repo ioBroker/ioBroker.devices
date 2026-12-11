@@ -33,6 +33,9 @@ interface WidgetWarningState extends WidgetGenericState {
 }
 
 export class WidgetWarning extends WidgetGeneric<WidgetWarningState, AlarmWidgetSettings> {
+    /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
+    static iobFrame = true;
+
     private readonly levelId: string | null;
     private readonly titleId: string | null;
     private readonly infoId: string | null;
@@ -200,8 +203,7 @@ export class WidgetWarning extends WidgetGeneric<WidgetWarningState, AlarmWidget
     protected renderTileStatus(): React.JSX.Element | null {
         // Every layout but the 1x1 shows the same text through renderTileAction — rendering it here
         // as well printed it twice on one tile.
-        const size = this.props.settings?.size || '1x1';
-        if (size !== '1x1') {
+        if (!this.showsStatusLine()) {
             return null;
         }
 
