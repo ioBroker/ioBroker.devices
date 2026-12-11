@@ -581,7 +581,11 @@ export function getTileStyles(
         const t = getIoBrokerTokens(mode);
         const tint = getIoBrokerTint(accent, mode);
         const paper = surface(t.surface);
-        const wash = alpha(tint, isDark ? 0.12 : 0.22);
+        const wash = alpha(tint, isDark ? 0.12 : 0.24);
+        // In the light variant the blue-grey surface would mix into the wash and turn amber or red
+        // into a muddy grey: a tile that is on is tinted on white instead, its ring sets it apart
+        // from the white page.
+        const activePaper = isDark ? paper : surface(t.canvas);
         const idleWash = inactiveColor ? alpha(inactiveColor, isDark ? 0.1 : 0.14) : null;
         // `gradient` (the default) adds a faint light along the top edge, `flat` keeps the bare surface
         const topLight = tileStyle === 'flat' ? [] : [`inset 0 1px 0 ${alpha(white, isDark ? 0.06 : 0.5)}`];
@@ -600,7 +604,7 @@ export function getTileStyles(
             padding: theme.spacing(2),
             transition: 'background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease',
             background: isActive
-                ? `linear-gradient(${wash}, ${wash}), ${paper}`
+                ? `linear-gradient(${wash}, ${wash}), ${activePaper}`
                 : idleWash
                   ? `linear-gradient(${idleWash}, ${idleWash}), ${paper}`
                   : paper,
