@@ -1576,7 +1576,7 @@ export class WidgetThermostat extends WidgetGeneric<WidgetThermostatState> {
                                 zIndex: 1,
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                             {this.hasSetpoint
                                 ? this.renderSetpointText(
                                       'caption',
@@ -1712,7 +1712,7 @@ export class WidgetThermostat extends WidgetGeneric<WidgetThermostatState> {
                                 '& .MuiSvgIcon-root': { fontSize: 'max(48px, 16cqi) !important' },
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
 
                         <Box sx={{ flex: 1, minWidth: 0 }}>

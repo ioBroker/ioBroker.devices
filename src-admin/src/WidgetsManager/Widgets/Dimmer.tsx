@@ -107,6 +107,9 @@ export class WidgetDimmer<
     TState extends WidgetDimmerState = WidgetDimmerState,
     TSettings extends DimmerWidgetSettings = DimmerWidgetSettings,
 > extends WidgetGeneric<TState, TSettings> {
+    /** The tile works as a 1\u00D7\u00BD tile too: symbol, name and brightness (see `widgetSupportsSmallSize`) */
+    static supportsSmallSize = true;
+
     protected readonly setId: string | null;
     protected readonly actualId: string | null;
     protected readonly onSetId: string | null;
@@ -882,7 +885,7 @@ export class WidgetDimmer<
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
                     <Box sx={{ position: 'relative', minWidth: 0 }}>
                         <Typography
@@ -1219,7 +1222,7 @@ export class WidgetDimmer<
                     '& img': { width: '1em !important', height: '1em !important' },
                 }}
             >
-                {this.renderTileIcon()}
+                {this.renderTileIconPlate()}
             </Box>
         );
     }

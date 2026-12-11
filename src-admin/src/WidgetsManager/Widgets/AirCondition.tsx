@@ -1911,7 +1911,7 @@ export class WidgetAirCondition extends WidgetGeneric<WidgetAirConditionState> {
                                 alignItems: 'center',
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                             {this.hasSetpoint
                                 ? this.renderSetpointText(
                                       'caption',
@@ -2035,7 +2035,7 @@ export class WidgetAirCondition extends WidgetGeneric<WidgetAirConditionState> {
                                 '& .MuiSvgIcon-root': { fontSize: 'max(48px, 16cqi) !important' },
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
 
                         <Box sx={{ flex: 1, minWidth: 0 }}>

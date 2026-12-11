@@ -3533,7 +3533,8 @@ export class WidgetGeneric<
                         cursor: clickable ? 'pointer' : 'default',
                         ...this.applyTileStyles(theme, isActive),
                         ...(!clickable && { '&:active': { transform: 'none' } }),
-                        padding: '0 12px',
+                        // Room on the right for the column of badges, so they never cover the name
+                        padding: indicators ? '0 34px 0 12px' : '0 12px',
                     })}
                 >
                     <Box
@@ -3552,8 +3553,8 @@ export class WidgetGeneric<
                     </Box>
 
                     <Box sx={{ flex: 1, minWidth: 0 }}>
+                        {/* No `nameRef`: the name is not shrunk to fit like in the square tile, it ends in "…" */}
                         <Typography
-                            ref={this.nameRef}
                             variant="body2"
                             sx={theme => ({
                                 fontWeight: 600,
@@ -3574,14 +3575,36 @@ export class WidgetGeneric<
                         </Typography>
                         <Box
                             className={TILE_STATUS_CLASS}
-                            sx={{ '& .MuiTypography-root': { whiteSpace: 'nowrap' } }}
+                            sx={{
+                                '& .MuiTypography-root': {
+                                    display: 'block',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                },
+                            }}
                         >
                             {this.renderTileStatus()}
                         </Box>
                     </Box>
                 </ButtonBase>
-                {/* Outside the ButtonBase, as in the compact tile, so they stay clickable */}
-                {indicators}
+                {/* Outside the ButtonBase, as in the compact tile, so they stay clickable — stacked
+                    in a column on the right edge, beside the text instead of over the name */}
+                {indicators ? (
+                    <Box
+                        sx={{
+                            [`& .${TILE_INDICATORS_CLASS}`]: {
+                                top: '50%',
+                                right: 8,
+                                transform: 'translateY(-50%)',
+                                flexDirection: 'column',
+                                flexWrap: 'nowrap',
+                            },
+                        }}
+                    >
+                        {indicators}
+                    </Box>
+                ) : null}
             </Box>
         );
     }
@@ -3653,6 +3676,11 @@ export class WidgetGeneric<
  * @param Widget Widget class, as returned by `Category.getWidgetComponent`
  */
 export function widgetSupportsSmallSize(Widget: unknown): boolean {
+    // A widget with a frame of its own can still opt in, when its `render` ends in the one of this
+    // class and its `renderTileIcon` / `renderTileStatus` make sense on a low tile (dimmer, color light)
+    if ((Widget as { supportsSmallSize?: boolean } | undefined)?.supportsSmallSize === true) {
+        return true;
+    }
     const proto = (Widget as { prototype?: unknown } | undefined)?.prototype;
     if (!proto || !(proto instanceof WidgetGeneric)) {
         return false;

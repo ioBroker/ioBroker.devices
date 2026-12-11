@@ -149,6 +149,17 @@ function buildSchema(props: WidgetSettingsDialogProps): ConfigItemPanel {
         Object.assign(items, props.configSchema.schema.items);
     }
 
+    // A widget with its own size list (e.g. with 2\u00D72) that can be shown small still gets 1\u00D7\u00BD
+    const sizeItem = items.size as ConfigItemAny & { options?: { value: string; label: string }[] };
+    if (props.supportsSmallSize && sizeItem?.options && !sizeItem.options.some(o => o.value === '1x0.5')) {
+        const small = SIZE_OPTIONS_WITH_SMALL.find(o => o.value === '1x0.5')!;
+        const pos = sizeItem.options.findIndex(o => o.value === '1x1') + 1;
+        items.size = {
+            ...sizeItem,
+            options: [...sizeItem.options.slice(0, pos), small, ...sizeItem.options.slice(pos)],
+        } as ConfigItemAny;
+    }
+
     return {
         type: 'panel',
         label: '',

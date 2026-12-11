@@ -453,7 +453,7 @@ export class WidgetVolume extends WidgetGeneric<WidgetVolumeState, SliderWidgetS
                                 justifyContent: 'center',
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
                     </Box>
 

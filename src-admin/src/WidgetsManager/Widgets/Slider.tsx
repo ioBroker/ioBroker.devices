@@ -794,7 +794,7 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                             '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
 
                     <Box>
@@ -1200,7 +1200,7 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                                 justifyContent: 'center',
                             }}
                         >
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
                     </Box>
 

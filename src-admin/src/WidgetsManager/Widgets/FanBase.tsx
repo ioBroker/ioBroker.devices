@@ -750,7 +750,7 @@ export abstract class WidgetFanBase extends WidgetGeneric<WidgetFanBaseState> {
 
                     <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2, ...dimmedSx }}>
                         <Box sx={{ fontSize: 64, '& .MuiSvgIcon-root': { fontSize: 'inherit !important' } }}>
-                            {this.renderTileIcon()}
+                            {this.renderTileIconPlate()}
                         </Box>
                     </Box>
 

@@ -502,7 +502,7 @@ export class WidgetTv extends WidgetGeneric<WidgetTvState> {
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
-                        {this.renderTileIcon()}
+                        {this.renderTileIconPlate()}
                     </Box>
                     <Box sx={{ minWidth: 0 }}>
                         <Typography
