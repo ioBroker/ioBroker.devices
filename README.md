@@ -136,7 +136,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 4.4.3 (2026-12-11)
 * (@GermanBluefox) Widgets: new widget "Sphere" - a cube in four dimensions, a pearl, a swarm of points or a crystal; the rooms sit on it, every event and every small update runs through it, with color presets or own colors
 * (@GermanBluefox) README: the MIT notice of Aura domu, whose look the Aura themes borrow
 * (@GermanBluefox) Widgets: the dialog "Add widget" was transparent with the Aura themes
@@ -165,10 +165,6 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) The switch to hide the config button in the runtime is back in the settings of the root category; users without the edit right still do not see the button
 * (@GermanBluefox) If the devices cannot be loaded, for example because the user may not call `sendTo`, the page says so instead of loading forever
 * (@GermanBluefox) The list of devices only holds what the logged-in user may read according to the ACLs of the objects (js-controller 7.2.5 or newer). A changed ACL counts at once
-
-### 4.3.1 (2026-11-07)
-* (@GermanBluefox) Color light 2×2: the saved colors are shown on the tile and applied with a tap
-* (@GermanBluefox) Saving a device no longer resets the names of its states; only the states that were changed are written (issue #725)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

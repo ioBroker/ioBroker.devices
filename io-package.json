@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "devices",
-    "version": "4.4.2",
+    "version": "4.4.3",
     "news": {
+      "4.4.3": {
+        "en": "Widgets: new widget \"Sphere\" - a cube in four dimensions, a pearl, a swarm of points or a crystal; the rooms sit on it, every event and every small update runs through it, with color presets or own colors\nREADME: the MIT notice of Aura domu, whose look the Aura themes borrow\nWidgets: the dialog \"Add widget\" was transparent with the Aura themes\nWidgets: new sizes that span the whole row, ½, one or two rows high; the Sphere offers them",
+        "de": "Widgets: neues Widget „Kugel“ — ein vierdimensionaler Würfel, eine Perle, ein Punkteschwarm oder ein Kristall; die Räume sind drauf, jedes Event und jedes Update, mit Farbvoreinstellungen oder eigenen Farben\nREADME: Die MIT-Notiz von Aura Domu, deren Stil die Aura trägt\nWidgets: Der Dialog „Add Widget“ war transparent mit Aura-Themen\nWidgets: neue Größen für ganze Reihen, ½, 1 oder 2 Reihen; die Kugel bietet sie",
+        "ru": "Виджеты: новый виджет «Сфера» — четырехмерный куб, жемчужина, рой точек или кристалл; на нем расположены комнаты, каждое событие и каждое небольшое обновление, с предустановленными цветовыми пресетами или собственными цветами\nREADME: уведомление Массачусетского технологического института об Aura domu, чей внешний вид заимствованы в тематике Aura\nВиджеты: диалог «Добавить виджет» был прозрачным благодаря темам Aura\nВиджеты: новые размеры, охватывающие всю строку высотой ½, одну или две строки; они доступны в Sphere",
+        "pt": "Widgets: novo widget “Esfera” - um cubo em quatro dimensões, uma pérola, um enxame de pontos ou um cristal; as salas ficam sobre ela, cada evento e cada pequena atualização\nREADME: o aviso do MIT sobre Aura domu, cujo visual os temas Aura\nWidgets: o diálogo “Adicionar widget” era claro com os temas do Aura\nWidgets: novos tamanhos que abrangem toda a linha, ½, uma ou duas; a Sphere os oferece",
+        "nl": "Widgets: nieuwe widget „Sphere”: een kubus in vier dimensies, een parel, een zwerm punten of een kristal; de kamers zitten erop, elke gebeurtenis en elke kleine update loopt erdoorheen, met kleurvoorinstellingen of eigen kleuren\nREADME: het MIT-bericht van Aura domu, wiens uiterlijk de Aura-thema's lenen\nWidgets: het dialoogvenster „Widget toevoegen” was transparant voor de Aura-thema's\nWidgets: nieuwe formaten die de hele rij beslaan, ½, één of twee rijen hoog; de Sphere biedt ze",
+        "fr": "Widgets : nouveau widget « Sphère » : un cube en quadridimensionnel, une perle, un essaim de points ou un cristal ; les salles s'y trouvent, chaque événement et chaque petite mise à jour y passe, avec des couleurs prédéfinies\nREADME : la notice du MIT sur Aura Domu, dont les thèmes ont emprunté le look\nWidgets : la boîte de dialogue « Ajouter un widget » était transparente\nWidgets : nouvelles tailles pour toute la ligne, ½, une ou deux rangées ; la sphère les propose",
+        "it": "Widget: nuovo widget «Sfera»: un cubo quadridimensionale, una perla, uno sciame di punte o un cristallo; ci sono le sale, ogni evento e ogni piccolo aggiornamento, con colori predefiniti\nREADME: l'avviso del MIT di Aura domu, il cui look è ispirato ai temi\nWidget: la finestra «Aggiungi widget» era trasparente con i temi Aura\nWidget: nuove dimensioni su tutta la riga, ½, una o due righe; Sphere li offre",
+        "es": "Widgets: nuevo widget «Esfera»: un cubo en cuatro dimensiones, una perla, un enjambre de puntos o un cristal; las salas están en ella, cada evento y cada pequeña actualización la recorre, con colores preestablecidos o propios\nREADME: el aviso del MIT sobre Aura domu, cuyo look toman los temas de Aura\nWidgets: el cuadro de diálogo «Añadir widget» era transparente con los temas Aura\nWidgets: nuevos tamaños que abarcan toda la fila, ½, una o dos filas de alto; la Esfera los ofrece",
+        "pl": "Widżety: nowy widżet „Sfera” - sześcian w czterech wymiarach, perła, rój punktów lub kryształ; siedzą na nim pokoje, każde wydarzenie i każda mała aktualizacja przebiega przez nią, z ustawieniami kolorów lub własnymi kolorami\nREADME: informacja MIT o Aura domu, której wygląd zapożyczają motywy Aury\nWidżety: okno dialogowe „Dodaj widżet” było przezroczyste z motywami Aura\nWidżety: nowe rozmiary obejmujące cały rząd, wysokość ½, jeden lub dwa rzędy; Sfera oferuje je",
+        "uk": "Віджети: новий віджет «Сфера» - куб в чотирьох вимірах, перлина, рій точок або кристал; кімнати сидять на ньому, через нього проходить кожна подія і кожне невелике оновлення, з кольоровими пресетами або власними кольорами\nREADME: повідомлення MIT про Aura domu, зовнішній вигляд якого запозичують теми Aura\nВіджети: діалогове вікно «Додати віджет» було прозорим з темами Aura\nВіджети: нові розміри, які охоплюють весь ряд, ½, один або два ряди висотою; Сфера пропонує їх",
+        "zh-cn": "小工具：新的控件 “Sphere” ——一个四维立方体、一颗珍珠、一大群点或一颗水晶；房间坐在上面，每个事件和每个小更新都会穿过它，有颜色预设或自己的颜色\n自述文件：麻省理工学院关于 Aura domu 的通知，Aura 主题借用了他的造型\n小工具：Aura 主题的 “添加控件” 对话框是透明的\n小部件：横跨整行的新尺寸，½，高一两行；Sphere 提供了它们"
+      },
       "4.4.2": {
         "en": "Widgets: new themes \"Aura Dark\" and \"Aura Light\" with soft raised tiles, a copper accent and animated tiles\nDevice Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error \"Device ID … is not unique\" (#755)",
         "de": "Widgets: neue Themen „Aura Dark“ und „Aura Light“ mit weichen, kupferfarbenen und animierten Kacheln\nGerätemanager: Ein Gerät mit eigenem Raum oder Funktion wird nicht mehr zweimal aufgeführt, was mit dem Fehler „Geräte-ID... ist nicht eindeutig“ endete (#755)",
@@ -80,19 +93,6 @@
         "pl": "Dodano widżet dla typu urządzenia `tv` z dialogiem zdalnego sterowania",
         "uk": "Додано віджет для пристрою типу `tv` з діалоговим вікном дистанційного керування",
         "zh-cn": "为带有远程控制对话框的设备类型 “tv” 添加了小部件"
-      },
-      "4.2.6": {
-        "en": "Better devices detection",
-        "de": "Bessere Geräteerkennung",
-        "ru": "Улучшенное обнаружение устройств",
-        "pt": "Melhor detecção de aparelhos",
-        "nl": "Betere detectie van apparaten",
-        "fr": "Mieux détecter les appareils",
-        "it": "Rileva meglio i dispositivi",
-        "es": "Mejor detección de aparatos",
-        "pl": "Lepsze wykrywanie urządzeń",
-        "uk": "Краще виявлення пристроїв",
-        "zh-cn": "更好的设备检测"
       }
     },
     "titleLang": {
