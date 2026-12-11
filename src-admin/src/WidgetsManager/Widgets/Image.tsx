@@ -7,6 +7,7 @@ import WidgetGeneric, {
     type WidgetGenericProps,
     type WidgetGenericState,
     type WidgetGenericSettings,
+    isIoBrokerTheme,
 } from './Generic';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -275,7 +276,7 @@ export class WidgetImage<TState extends WidgetImageState = WidgetImageState> ext
                                 lineHeight: 1.3,
                                 overflow: 'hidden',
                                 whiteSpace: 'nowrap',
-                                fontSize: 'max(0.875rem, 9cqi)',
+                                fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 9cqi)',
                                 color: '#fff',
                                 textShadow: '0 1px 3px rgba(0,0,0,0.5)',
                                 ...(isNeumorphicTheme(theme)

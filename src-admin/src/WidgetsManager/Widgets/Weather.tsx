@@ -21,6 +21,7 @@ import WidgetGeneric, {
     type WidgetGenericProps,
     formatFloat,
     isNeumorphicTheme,
+    isIoBrokerTheme,
 } from './Generic';
 import { hideBaseFields } from '../configUtils';
 import type { CustomWidgetBase } from '../../../../packages/dm-widgets/src/index';
@@ -1438,7 +1439,7 @@ export class WidgetWeather extends WidgetGeneric<WidgetWeatherState, WidgetWeath
                                     lineHeight: 1.3,
                                     overflow: 'hidden',
                                     whiteSpace: 'nowrap',
-                                    fontSize: 'max(0.875rem, 9cqi)',
+                                    fontSize: isIoBrokerTheme(theme) ? 15 : 'max(0.875rem, 9cqi)',
                                     textOverflow: 'ellipsis',
                                     ...(isNeumorphicTheme(theme)
                                         ? {
