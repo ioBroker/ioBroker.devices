@@ -10,6 +10,8 @@
  * website). The dark variant is the default of the brand, the light one is equivalent.
  */
 import { alpha, type ThemeOptions } from '@mui/material/styles';
+// Roboto and Audiowide, bundled: the GUI often runs without internet
+import './assets/fonts/fonts.css';
 
 /** IDs of the ioBroker presets, as stored in `wmTheme` */
 export const IOBROKER_PRESET_IDS = ['iobrokerDark', 'iobrokerLight'] as const;
@@ -19,6 +21,12 @@ export const IOBROKER_RADIUS = '16px';
 
 /** Body font of the brand */
 export const IOBROKER_FONT_FAMILY = '"Roboto", "Helvetica Neue", Arial, sans-serif';
+
+/**
+ * Display font of the brand, for page titles only ("Mein Zuhause", a room). Audiowide has no
+ * Cyrillic, so Russian and Ukrainian titles fall back to Roboto letter by letter.
+ */
+export const IOBROKER_DISPLAY_FONT = '"Audiowide", "Roboto", Arial, sans-serif';
 
 /** Markenblau: active elements, focus ring */
 export const IOBROKER_BRAND_BLUE = '#1D90CA';
