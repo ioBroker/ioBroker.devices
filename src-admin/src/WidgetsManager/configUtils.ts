@@ -35,6 +35,40 @@ export const SIZE_OPTIONS: { value: string; label: string; icon?: string }[] = [
     { value: '2x0.5', label: '2\u00D7\u00BD', icon: SIZE_ICON_2xHalf },
 ];
 
+const fullIcon = (h: number): string =>
+    `data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="46" height="${h + 2}" viewBox="0 0 46 ${h + 2}"><rect x="1" y="1" width="44" height="${h}" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 ${h / 2 + 1}h30M12 ${h / 2 - 2}l-4 3 4 3M34 ${h / 2 - 2}l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    )}`;
+
+/**
+ * Sizes that span the whole row, whatever the number of columns: ½ (as high as a 2\u00D7\u00BD tile),
+ * one or two rows. Only widgets that fill any box offer them; see `WidgetGeneric.renderFull`.
+ */
+export const FULL_WIDTH_SIZE_OPTIONS: { value: string; label: string; icon?: string }[] = [
+    { value: 'fullx0.5', label: '\u2194\u00D7\u00BD', icon: fullIcon(10) },
+    { value: 'fullx1', label: '\u2194\u00D71', icon: fullIcon(16) },
+    { value: 'fullx2', label: '\u2194\u00D72', icon: fullIcon(30) },
+];
+
+/**
+ * Height of a full-width size in rows, or 0 for the other sizes
+ *
+ * @param size Size of the tile
+ * @returns 0.5, 1 or 2 for `fullx0.5`, `fullx1`, `fullx2`, 0 otherwise
+ */
+export function getFullWidthRows(size: string | undefined): 0 | 0.5 | 1 | 2 {
+    switch (size) {
+        case 'fullx0.5':
+            return 0.5;
+        case 'fullx1':
+            return 1;
+        case 'fullx2':
+            return 2;
+        default:
+            return 0;
+    }
+}
+
 /** Extended size options for widgets that also support a 2\u00D72 (square, double) tile (iFrame, EnergyFlow). */
 export const SIZE_OPTIONS_WITH_2X2: { value: string; label: string; icon?: string }[] = [
     ...SIZE_OPTIONS,

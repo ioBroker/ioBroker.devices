@@ -100,4 +100,5 @@ export type {
     WidgetGenericState,
     WidgetInfo,
     WidgetSettingsBase,
+    WidgetSize,
 } from './types';

@@ -105,6 +105,7 @@ import {
     WidgetPresence,
     WidgetPump,
     WidgetEnergyFlow,
+    WidgetTesseract,
     WidgetMarkdown,
     WidgetGate,
     WidgetPlugin,
@@ -116,6 +117,7 @@ import type { CategorySettings, StatusCandidate, StatusCandidates } from './Cate
 import { normalizeColor } from './Utils';
 import { AclContext } from './AclContext';
 import { CUSTOM_WIDGET_CONFIGS, getConfigDefault } from './CustomWidgetConfigs';
+import { getFullWidthRows } from './configUtils';
 import {
     moveWidgetToGroup,
     findWidgetGroup,
@@ -127,6 +129,7 @@ import {
 import { getGroupIcon } from './groupIcons';
 import type {
     WidgetSettingsBase,
+    WidgetSize,
     CustomWidgetBase,
     CategoryInfo,
     WidgetInfo,
@@ -275,6 +278,69 @@ type OrderedItem = {
 interface GridSpan {
     gridColumn?: string;
     gridRow?: string;
+    /** A full-width tile: its height in rows. The cell is sized by {@link FullRowCell}. */
+    fullRows?: 0.5 | 1 | 2;
+}
+
+/**
+ * The cell of a full-width tile is a subgrid of the widget grid, so it knows how wide one column
+ * is: a hidden sizer one (or two) columns wide and square gives the row the height of a 1×1 (or
+ * 2×2) tile, whatever the number of columns the screen has. The tile lies over the whole row and
+ * fills that height. ½ is 80px, like a 2×½ tile.
+ */
+const FULL_ROW_STYLE: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'subgrid' };
+
+function FullRowCell(props: { rows: 0.5 | 1 | 2; children: React.ReactNode }): React.JSX.Element {
+    return (
+        <>
+            <div
+                aria-hidden
+                style={{
+                    gridRow: 1,
+                    // From the first line: placed automatically, it would look for a free cell
+                    // beside the tile and be cut down to one column
+                    gridColumn: props.rows === 2 ? '1 / span 2' : '1 / span 1',
+                    pointerEvents: 'none',
+                    // An item with an aspect ratio is not stretched by the grid: the width is given
+                    width: '100%',
+                    ...(props.rows === 0.5 ? { height: 80 } : { aspectRatio: '1' }),
+                }}
+            />
+            {/* A grid itself: the tile comes wrapped (`widget-custom`), and the wrapper has to be
+                stretched to the height of the row, or the `height: 100%` of the tile is 0 */}
+            <div
+                style={{
+                    gridRow: 1,
+                    gridColumn: '1 / -1',
+                    position: 'relative',
+                    minWidth: 0,
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr)',
+                    gridTemplateRows: 'minmax(0, 1fr)',
+                }}
+            >
+                {props.children}
+            </div>
+        </>
+    );
+}
+
+/**
+ * The cell of a grid item: its span, and for a full-width tile the subgrid that sizes it
+ *
+ * @param props Properties
+ * @param props.gridSpan Span of the item
+ * @param props.children The tile
+ */
+function GridCell(props: { gridSpan: GridSpan | undefined; children: React.ReactNode }): React.JSX.Element {
+    const { gridSpan } = props;
+    return gridSpan?.fullRows ? (
+        <div style={{ gridColumn: gridSpan.gridColumn, ...FULL_ROW_STYLE }}>
+            <FullRowCell rows={gridSpan.fullRows}>{props.children}</FullRowCell>
+        </div>
+    ) : (
+        <div style={{ gridColumn: gridSpan?.gridColumn, gridRow: gridSpan?.gridRow }}>{props.children}</div>
+    );
 }
 
 /** Width a category tile wants for itself; see `Category.categoryGridColumns`. */
@@ -303,16 +369,18 @@ function getGridColumn(
         // In edit mode: normal 1x1 grid item (draggable); play mode: full-row span for line break
         return editing ? undefined : { gridColumn: '1 / -1' };
     }
-    let size: '1x1' | '2x0.5' | '2x1' | '2x2';
+    let size: WidgetSize;
     if (item.type === 'widget') {
         size = widgetSettings[item.id]?.size || '1x1';
     } else {
         const def = item.data as CustomWidgetBase;
         // Fall back to the config default when size wasn't persisted (older widgets)
         const configDefault = CUSTOM_WIDGET_CONFIGS[def.type]?.items.size;
-        size =
-            def.size ||
-            (configDefault ? (String(getConfigDefault(configDefault)) as '1x1' | '2x0.5' | '2x1' | '2x2') : '1x1');
+        size = def.size || (configDefault ? (String(getConfigDefault(configDefault)) as WidgetSize) : '1x1');
+    }
+    const fullRows = getFullWidthRows(size);
+    if (fullRows) {
+        return { gridColumn: '1 / -1', fullRows };
     }
     if ((size as string) === '2x2') {
         return { gridColumn: 'span 2', gridRow: 'span 2' };
@@ -441,6 +509,7 @@ function SortableItem(props: {
         position: 'relative',
         gridColumn: gridSpan?.gridColumn || undefined,
         gridRow: gridSpan?.gridRow || undefined,
+        ...(gridSpan?.fullRows ? FULL_ROW_STYLE : null),
         // Hide the source ghost completely when about to be re-parented into a category —
         // the widget will disappear from this slot once the drop happens, so the 25 %
         // ghost is misleading. Plain reorder keeps the regular 25 % ghost for feedback.
@@ -520,7 +589,7 @@ function SortableItem(props: {
                     {favorite ? <Star sx={{ fontSize: 16 }} /> : <StarBorder sx={{ fontSize: 16 }} />}
                 </Box>
             ) : null}
-            {children}
+            {gridSpan?.fullRows ? <FullRowCell rows={gridSpan.fullRows}>{children}</FullRowCell> : children}
         </div>
     );
 }
@@ -826,12 +895,12 @@ function SortableGrid(props: {
                         return <React.Fragment key={item.id}>{renderContent(item)}</React.Fragment>;
                     }
                     return (
-                        <div
+                        <GridCell
                             key={item.id}
-                            style={{ gridColumn: gridSpan?.gridColumn, gridRow: gridSpan?.gridRow }}
+                            gridSpan={gridSpan}
                         >
                             {renderContent(item)}
-                        </div>
+                        </GridCell>
                     );
                 })}
             </Box>
@@ -1064,12 +1133,12 @@ function GroupSortableGrid(props: {
                 {items.map(item => {
                     const gridSpan = getGridColumn(item, widgetSettings);
                     return (
-                        <div
+                        <GridCell
                             key={item.id}
-                            style={{ gridColumn: gridSpan?.gridColumn, gridRow: gridSpan?.gridRow }}
+                            gridSpan={gridSpan}
                         >
                             {renderContent(item)}
-                        </div>
+                        </GridCell>
                     );
                 })}
             </Box>
@@ -2747,6 +2816,23 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         stateContext={this.props.stateContext}
                         onOpenSettings={settingsCb}
                         onHide={this.hideCb}
+                    />
+                );
+                break;
+            case 'tesseract':
+                content = (
+                    <WidgetTesseract
+                        key={def.id}
+                        widget={Category.buildCustomWidgetInfo(def)}
+                        settings={def}
+                        stateContext={this.props.stateContext}
+                        onOpenSettings={settingsCb}
+                        onHide={this.hideCb}
+                        categoryId={String(this.props.category.id)}
+                        categories={this.props.categories}
+                        widgets={this.props.widgets}
+                        widgetSettings={this.props.widgetSettings}
+                        onNavigate={this.props.onNavigate}
                     />
                 );
                 break;

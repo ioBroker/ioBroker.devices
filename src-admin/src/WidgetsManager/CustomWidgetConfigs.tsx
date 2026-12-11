@@ -12,6 +12,7 @@ import { WidgetPlugin } from './Widgets/WidgetPlugin';
 import { WidgetWebComponent } from './Widgets/WidgetWebComponent';
 import { WidgetEnergyFlow } from './Widgets/EnergyFlow';
 import { WidgetMarkdown } from './Widgets/Markdown';
+import { WidgetTesseract } from './Widgets/Tesseract';
 
 // Re-export utilities from configUtils (no circular dependency)
 export { getConfigDefault, SIZE_OPTIONS } from './configUtils';
@@ -31,4 +32,5 @@ export const CUSTOM_WIDGET_CONFIGS: Record<CustomWidgetType, ConfigItemPanel> = 
     presence: WidgetPresence.getConfigSchema(),
     energyFlow: WidgetEnergyFlow.getConfigSchema(),
     markdown: WidgetMarkdown.getConfigSchema(),
+    tesseract: WidgetTesseract.getConfigSchema(),
 };

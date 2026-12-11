@@ -2,10 +2,34 @@
  * "Aura" presets of the widget GUI: soft, neumorphic panels in one material, lit by one light from the top left,
  * with a copper accent for whatever is switched on.
  *
- * The palette and the shadow recipe are taken from "Aura domu" by Krystian Okris
- * (https://github.com/krystianokris/aura-domu, MIT license). Only the look is borrowed: the
- * tokens below are mapped onto the tiles of devices (`getTileStyles`) and onto the MUI components
- * that open on top of them, so a dialog does not fall back to the plain MUI surface.
+ * The palette, the shadow recipe and the tile animations are taken from "Aura domu"
+ * (https://github.com/krystianokris/aura-domu). Only the look is borrowed: the tokens below are
+ * mapped onto the tiles of devices (`getTileStyles`) and onto the MUI components that open on top
+ * of them, so a dialog does not fall back to the plain MUI surface.
+ */
+/*! @license Aura domu - https://github.com/krystianokris/aura-domu
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 krystianokris
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 import { alpha, keyframes, type Theme, type ThemeOptions } from '@mui/material/styles';
 
@@ -324,12 +348,15 @@ export function getAuraComponents(mode: 'dark' | 'light'): ThemeOptions['compone
         },
         MuiDialog: {
             styleOverrides: {
-                paper: {
+                // A solid color under the gradient: a dialog that drops the gradient (to match
+                // its sticky headers) must not become transparent
+                paper: ({ theme }) => ({
                     borderRadius: '26px',
                     background: convex,
+                    backgroundColor: theme.palette.background.paper,
                     border: `1px solid ${t.edge}`,
                     boxShadow: floating,
-                },
+                }),
             },
         },
         MuiDialogTitle: {
@@ -347,12 +374,13 @@ export function getAuraComponents(mode: 'dark' | 'light'): ThemeOptions['compone
         },
         MuiPopover: {
             styleOverrides: {
-                paper: {
+                paper: ({ theme }) => ({
                     borderRadius: '16px',
                     background: convex,
+                    backgroundColor: theme.palette.background.paper,
                     border: `1px solid ${t.edge}`,
                     boxShadow: floating,
-                },
+                }),
             },
         },
         MuiButton: {

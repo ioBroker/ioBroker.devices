@@ -34,6 +34,7 @@ import {
     SearchOff,
     Speed,
     StickyNote2,
+    ViewInAr,
     ViewQuilt,
     WbCloudy,
     WrapText,
@@ -69,6 +70,13 @@ const BUILT_IN_WIDGETS: BuiltInWidget[] = [
     { type: 'wind', set: 'info', icon: <Air />, i18nKey: 'wm_Wind', descriptionKey: 'wm_Wind_desc' },
     { type: 'presence', set: 'info', icon: <People />, i18nKey: 'wm_Presence', descriptionKey: 'wm_Presence_desc' },
     { type: 'iframe', set: 'info', icon: <Language />, i18nKey: 'wm_Iframe', descriptionKey: 'wm_Iframe_desc' },
+    {
+        type: 'tesseract',
+        set: 'info',
+        icon: <ViewInAr />,
+        i18nKey: 'wm_Tesseract',
+        descriptionKey: 'wm_Tesseract_desc',
+    },
     {
         type: 'markdown',
         set: 'info',
@@ -689,7 +697,10 @@ export default function CustomWidgetDialog(props: CustomWidgetDialogProps): Reac
                         height: fullScreen ? '100%' : 'min(860px, calc(100% - 64px))',
                         borderRadius: fullScreen ? 0 : '16px',
                         overflow: 'hidden',
-                        // the sticky set headers have the same color as the paper
+                        // the sticky set headers have the same color as the paper. Without the
+                        // gradient of a theme (Aura paints its dialogs with one), the color must
+                        // be set here, or the paper stays transparent.
+                        bgcolor: 'background.paper',
                         backgroundImage: 'none',
                     },
                 },

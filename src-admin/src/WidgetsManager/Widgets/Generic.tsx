@@ -57,6 +57,7 @@ import {
 } from '../../../../packages/dm-widgets/src/index';
 import type StateContext from '../StateContext';
 import { normalizeColor } from '../Utils';
+import { getFullWidthRows } from '../configUtils';
 import { AclContext } from '../AclContext';
 import type { AclLevel } from '../acl';
 import {
@@ -3364,10 +3365,27 @@ export class WidgetGeneric<
         return this.renderWideTall();
     }
 
+    /**
+     * Full-width tile (`fullx0.5`, `fullx1`, `fullx2`): spans the whole row and must fill the
+     * height of the cell `Category` sizes for it (`height: 100%`). Only widgets that offer these
+     * sizes in their schema override it; the others show their 2-column look.
+     *
+     * @param rows Height in rows: ½ (80px), one or two
+     */
+    renderFull(rows: 0.5 | 1 | 2): React.JSX.Element {
+        if (rows === 2) {
+            return this.renderHuge();
+        }
+        return rows === 1 ? this.renderWideTall() : this.renderWide();
+    }
+
     render(): React.JSX.Element {
         const size = this.props.settings?.size || '1x1';
+        const fullRows = getFullWidthRows(size);
         let widget: React.JSX.Element;
-        if (size === '2x0.5') {
+        if (fullRows) {
+            widget = this.renderFull(fullRows);
+        } else if (size === '2x0.5') {
             widget = this.renderWide();
         } else if (size === '2x1') {
             widget = this.renderWideTall();

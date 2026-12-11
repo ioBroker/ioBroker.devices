@@ -89,7 +89,8 @@ export type CustomWidgetType =
     | 'newline'
     | 'presence'
     | 'energyFlow'
-    | 'markdown';
+    | 'markdown'
+    | 'tesseract';
 
 export interface CategoryInfo extends ItemInfo {
     type: 'category';
@@ -147,8 +148,14 @@ export interface WmAcl {
     users?: Record<string, AclLevel>;
 }
 
+/**
+ * Size of a tile: columns × rows of the grid. `full` spans the whole row, whatever the number of
+ * columns the screen has; its height is ½ (80px, like 2×½), one or two rows.
+ */
+export type WidgetSize = '1x1' | '2x0.5' | '2x1' | '2x2' | 'fullx0.5' | 'fullx1' | 'fullx2';
+
 export interface WidgetSettingsBase {
-    size: '1x1' | '2x0.5' | '2x1' | '2x2';
+    size: WidgetSize;
     name: string;
     favorite: boolean;
 

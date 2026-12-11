@@ -37,6 +37,7 @@ export { WidgetPump } from './Pump';
 export { WidgetSlider } from './Slider';
 export { WidgetSwitch } from './Switch';
 export { WidgetTank } from './Tank';
+export { WidgetTesseract, type WidgetTesseractSettings } from './Tesseract';
 export { WidgetTemperature } from './Temperature';
 export { WidgetThermostat } from './Thermostat';
 export { WidgetTv } from './Tv';
