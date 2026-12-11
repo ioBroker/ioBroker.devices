@@ -214,6 +214,8 @@ interface CategoryStatus {
     motionActive: boolean;
     openings: OpeningSensor[];
     lowBatteryDevices: LowBatteryDevice[];
+    /** Names of the lights that are on */
+    lightsOn: string[];
 }
 
 interface CategoryState {
@@ -241,6 +243,7 @@ const DEFAULT_CATEGORY_STATUS: CategoryStatus = {
     motionActive: false,
     openings: [],
     lowBatteryDevices: [],
+    lightsOn: [],
 };
 
 // Match common active-power detector roles (e.g. value.power, level.power, *.power.*, watt).
@@ -253,7 +256,35 @@ const POWER_ROLE_PATTERN = /(?:^|\.)value\.power(?:\.|$)|(?:^|\.)power(?:\.|$)|w
 //   consum*/energy/kwh -> energy, not power (kWh)
 const NON_WATT_POWER_PATTERN = /factor|reactive|apparent|consum|energy|kwh/i;
 
-type StatusRole = 'temperature' | 'power' | 'humidity' | 'motion' | 'window' | 'door' | 'lowbat' | 'battery' | 'sensor';
+type StatusRole =
+    | 'temperature'
+    | 'power'
+    | 'humidity'
+    | 'motion'
+    | 'window'
+    | 'door'
+    | 'lowbat'
+    | 'battery'
+    | 'sensor'
+    | 'light';
+
+/** Device types that count as a light that is on in the state of a place */
+const LIGHT_TYPES: string[] = [
+    Types.light,
+    Types.dimmer,
+    Types.ct,
+    Types.rgb,
+    Types.rgbSingle,
+    Types.rgbwSingle,
+    Types.hue,
+    Types.cie,
+];
+
+/**
+ * States that tell whether a light is on, best first: the on/off feedback, the on/off command,
+ * then the brightness (on above 0).
+ */
+const LIGHT_ON_STATES = ['ON_ACTUAL', 'ON', 'ON_SET', 'SWITCH', 'ACTUAL', 'SET', 'DIMMER', 'BRIGHTNESS'];
 
 interface StatusSubscription {
     stateId: string;
@@ -2049,6 +2080,27 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 }
             }
 
+            // Lights: whether they are on, for "3 lights on" in the state of the place. An extra
+            // subscription next to the 'sensor' one above, which the icon previews read.
+            if (LIGHT_TYPES.includes(type)) {
+                let onState: { id?: string } | undefined;
+                for (const name of LIGHT_ON_STATES) {
+                    onState = w.control.states.find(s => s.name === name && s.id);
+                    if (onState) {
+                        break;
+                    }
+                }
+                if (
+                    onState?.id &&
+                    !this.statusSubs.some(
+                        s => s.stateId === onState.id && s.categoryId === categoryId && s.role === 'light',
+                    )
+                ) {
+                    this.statusSubs.push({ stateId: onState.id, role: 'light', widgetName: wName, categoryId });
+                    this.props.stateContext.getState(onState.id, this.onStatusChange);
+                }
+            }
+
             // Subscribe to battery indicators for ALL widget types
             const lowbatState = w.control.states.find(s => s.name === 'LOWBAT');
             if (
@@ -2218,6 +2270,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         const lowBatteryDevices: LowBatteryDevice[] = [];
         // Track which device names already flagged as low battery (avoid duplicates from LOWBAT + BATTERY)
         const lowBatNames = new Set<string>();
+        const lightsOn: string[] = [];
 
         for (const sub of subs) {
             const val = values[sub.stateId];
@@ -2237,6 +2290,12 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         icon: sub.widgetIcon,
                         widgetId: sub.widgetId,
                     });
+                    break;
+                case 'light':
+                    // Boolean on/off, or a brightness above 0
+                    if (val === true || (typeof val === 'number' && val > 0) || val === 'true') {
+                        lightsOn.push(sub.widgetName || sub.stateId);
+                    }
                     break;
                 case 'lowbat':
                     if (val && sub.widgetName && !lowBatNames.has(sub.widgetName)) {
@@ -2261,7 +2320,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             }
         }
 
-        return { temperature, power, humidity, motionActive, openings, lowBatteryDevices };
+        return { temperature, power, humidity, motionActive, openings, lowBatteryDevices, lightsOn };
     }
 
     /** Extract the per-metric room-value source settings for a category. */
@@ -3193,6 +3252,10 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         if (status?.power != null) {
             parts.push(Category.formatPower(status.power, isFloatComma));
         }
+        const lights = status?.lightsOn.length || 0;
+        if (lights) {
+            parts.push(lights === 1 ? I18n.t('wm_one_light_on') : I18n.t('wm_n_lights_on', lights.toString()));
+        }
         if (open.length) {
             parts.push(open.length === 1 ? I18n.t('wm_Open') : `${open.length} × ${I18n.t('wm_Open')}`);
         }
@@ -3200,6 +3263,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             parts.push(deviceCount === 1 ? I18n.t('wm_one_device') : I18n.t('wm_n_devices', deviceCount.toString()));
         }
         const dots: { key: string; color: 'alert' | 'light'; label: string }[] = [];
+        if (lights) {
+            dots.push({ key: 'l', color: 'light', label: status.lightsOn.join(', ') });
+        }
         if (open.length) {
             dots.push({ key: 'o', color: 'alert', label: open.map(o => Category.getOpeningTooltip(o)).join(', ') });
         }
@@ -3556,7 +3622,15 @@ export default class Category extends Component<CategoryProps, CategoryState> {
      * look in its colour — an open window, motion, a weak battery.
      */
     private renderIobStatusChips(): React.JSX.Element | null {
-        const { temperature, power, humidity, motionActive, openings, lowBatteryDevices } = this.state.categoryStatus;
+        const own = this.state.categoryStatus;
+        const { temperature, power, humidity } = own;
+        // What needs a look counts for the places on this page too: the start page then says
+        // "3 lights on" for the whole home, not only for the devices placed on it directly
+        const all = [own, ...Object.values(this.state.subCategoryStatuses)];
+        const motionActive = all.some(st => st.motionActive);
+        const openings = all.flatMap(st => st.openings);
+        const lowBatteryDevices = all.flatMap(st => st.lowBatteryDevices);
+        const lightsOn = all.flatMap(st => st.lightsOn);
         const isFloatComma = this.props.stateContext.isFloatComma;
         const open = openings.filter(o => o.state !== 0);
         const chips: { key: string; icon?: React.ReactNode; text: string; color?: string; tooltip?: string }[] = [];
@@ -3568,6 +3642,18 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         }
         if (power !== null) {
             chips.push({ key: 'p', icon: <ElectricBolt />, text: Category.formatPower(power, isFloatComma) });
+        }
+        if (lightsOn.length) {
+            chips.push({
+                key: 'l',
+                icon: <Lightbulb />,
+                text:
+                    lightsOn.length === 1
+                        ? I18n.t('wm_one_light_on')
+                        : I18n.t('wm_n_lights_on', lightsOn.length.toString()),
+                color: 'light',
+                tooltip: lightsOn.join(', '),
+            });
         }
         if (open.length) {
             chips.push({
