@@ -3757,6 +3757,101 @@ export class WidgetGeneric<
         );
     }
 
+    /** Padding of the 1×½ tile: room on the right for the column of badges, so they never cover the name */
+    // eslint-disable-next-line class-methods-use-this
+    protected getSmallTilePadding(withIndicators: boolean): string {
+        return withIndicators ? '0 34px 0 12px' : '0 12px';
+    }
+
+    /**
+     * Inside of the 1×½ tile: the symbol on its plate, name and status. Shared by {@link renderSmall}
+     * and the widgets with a 1×½ tile of their own (dimmer), so they look the same.
+     */
+    protected renderSmallContent(): React.JSX.Element {
+        const { name } = this.state;
+        return (
+            <>
+                <Box
+                    sx={{
+                        position: 'relative',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        // The ioBroker plate shrinks the symbol to 0.62em: 22px in a 44px plate
+                        fontSize: 36,
+                        '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
+                        '& img': { width: '1em !important', height: '1em !important' },
+                    }}
+                >
+                    {this.renderTileIconPlate()}
+                </Box>
+
+                <Box sx={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                    {/* No `nameRef`: the name is not shrunk to fit like in the square tile, it ends in "…" */}
+                    <Typography
+                        variant="body2"
+                        sx={theme => ({
+                            fontWeight: 600,
+                            lineHeight: 1.3,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            ...(isNeumorphicTheme(theme)
+                                ? {
+                                      textTransform: 'uppercase' as const,
+                                      letterSpacing: '0.08em',
+                                      fontSize: '0.75rem',
+                                  }
+                                : {}),
+                        })}
+                    >
+                        {this.props.settings?.name || name || '...'}
+                    </Typography>
+                    <Box
+                        className={TILE_STATUS_CLASS}
+                        sx={{
+                            '& .MuiTypography-root': {
+                                display: 'block',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                            },
+                        }}
+                    >
+                        {this.renderTileStatus()}
+                    </Box>
+                </Box>
+            </>
+        );
+    }
+
+    /**
+     * Badges of the 1×½ tile, outside of its control so they stay clickable — stacked in a column on
+     * the right edge, beside the text instead of over the name.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected renderSmallIndicators(indicators: React.JSX.Element | null): React.JSX.Element | null {
+        if (!indicators) {
+            return null;
+        }
+        return (
+            <Box
+                sx={{
+                    [`& .${TILE_INDICATORS_CLASS}`]: {
+                        top: '50%',
+                        right: 8,
+                        transform: 'translateY(-50%)',
+                        flexDirection: 'column',
+                        flexWrap: 'nowrap',
+                    },
+                }}
+            >
+                {indicators}
+            </Box>
+        );
+    }
+
     /**
      * 1×½: one column wide and as low as a 2×½ tile. Symbol on the left, name and status on the
      * right — the small tile that lets a phone show many devices at once.
@@ -3766,7 +3861,6 @@ export class WidgetGeneric<
      * chart of the larger sizes, for which there is no room.
      */
     renderSmall(): React.JSX.Element {
-        const { name } = this.state;
         const isActive = this.isTileActive();
         const settingsButton = this.renderSettingsButton();
         const indicators = this.renderIndicators(settingsButton);
@@ -3799,78 +3893,12 @@ export class WidgetGeneric<
                         cursor: clickable ? 'pointer' : 'default',
                         ...this.applyTileStyles(theme, isActive),
                         ...(!clickable && { '&:active': { transform: 'none' } }),
-                        // Room on the right for the column of badges, so they never cover the name
-                        padding: indicators ? '0 34px 0 12px' : '0 12px',
+                        padding: this.getSmallTilePadding(!!indicators),
                     })}
                 >
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            // The ioBroker plate shrinks the symbol to 0.62em: 22px in a 44px plate
-                            fontSize: 36,
-                            '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
-                            '& img': { width: '1em !important', height: '1em !important' },
-                        }}
-                    >
-                        {this.renderTileIconPlate()}
-                    </Box>
-
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                        {/* No `nameRef`: the name is not shrunk to fit like in the square tile, it ends in "…" */}
-                        <Typography
-                            variant="body2"
-                            sx={theme => ({
-                                fontWeight: 600,
-                                lineHeight: 1.3,
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                ...(isNeumorphicTheme(theme)
-                                    ? {
-                                          textTransform: 'uppercase' as const,
-                                          letterSpacing: '0.08em',
-                                          fontSize: '0.75rem',
-                                      }
-                                    : {}),
-                            })}
-                        >
-                            {this.props.settings?.name || name || '...'}
-                        </Typography>
-                        <Box
-                            className={TILE_STATUS_CLASS}
-                            sx={{
-                                '& .MuiTypography-root': {
-                                    display: 'block',
-                                    whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                },
-                            }}
-                        >
-                            {this.renderTileStatus()}
-                        </Box>
-                    </Box>
+                    {this.renderSmallContent()}
                 </ButtonBase>
-                {/* Outside the ButtonBase, as in the compact tile, so they stay clickable — stacked
-                    in a column on the right edge, beside the text instead of over the name */}
-                {indicators ? (
-                    <Box
-                        sx={{
-                            [`& .${TILE_INDICATORS_CLASS}`]: {
-                                top: '50%',
-                                right: 8,
-                                transform: 'translateY(-50%)',
-                                flexDirection: 'column',
-                                flexWrap: 'nowrap',
-                            },
-                        }}
-                    >
-                        {indicators}
-                    </Box>
-                ) : null}
+                {this.renderSmallIndicators(indicators)}
             </Box>
         );
     }

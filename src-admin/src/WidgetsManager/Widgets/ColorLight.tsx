@@ -168,9 +168,10 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
         const { size, wideSliderStyle, presets, brightnessStep } = WidgetDimmer.getConfigSchema().schema.items;
         // Only the larger tiles with the slider have a row for the quick selection
         const noQuickSelection =
-            "!data.size || data.size === '1x1' || data.size === '2x0.5' || data.wideSliderStyle === 'round'";
+            "!data.size || data.size === '1x1' || data.size === '1x0.5' || data.size === '2x0.5' || data.wideSliderStyle === 'round'";
         return {
-            name: 'Image settings', // ignored
+            // No name: the dialog is titled with the name of the widget
+            name: '',
             schema: {
                 type: 'panel',
                 items: {
@@ -209,8 +210,8 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
                             fontStyle: 'italic',
                         },
                         sm: 12,
-                        // The larger tiles have a button for the dialog
-                        hidden: "!!data.size && data.size !== '1x1'",
+                        // The larger tiles have a button for the dialog, 1x1 and 1x½ open it on a long press
+                        hidden: "!!data.size && data.size !== '1x1' && data.size !== '1x0.5'",
                     },
                 },
             },
@@ -931,7 +932,16 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
     // --- Sizes ---
 
     renderCompact(): React.JSX.Element {
-        const tile = super.renderCompact();
+        return this.withLongPressHint(super.renderCompact());
+    }
+
+    /** 1×½: the tile of the dimmer, a long press opens the color dialog as on the 1×1 tile */
+    renderSmall(): React.JSX.Element {
+        return this.withLongPressHint(super.renderSmall());
+    }
+
+    /** Tells a mouse user that a long press opens the dialog, if a tap switches the light */
+    private withLongPressHint(tile: React.JSX.Element): React.JSX.Element {
         if (!this.getTileLongPress()) {
             return tile;
         }

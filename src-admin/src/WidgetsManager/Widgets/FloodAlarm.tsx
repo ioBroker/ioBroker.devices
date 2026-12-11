@@ -43,7 +43,8 @@ export class WidgetFloodAlarm extends WidgetGeneric<WidgetFloodAlarmState, Alarm
 
     static getConfigSchema(): { name: string; schema: ConfigItemPanel } {
         return {
-            name: 'Image settings', // ignored
+            // No name: the dialog is titled with the name of the widget
+            name: '',
             schema: {
                 type: 'panel',
                 items: {

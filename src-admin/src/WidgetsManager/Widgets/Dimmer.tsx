@@ -111,7 +111,10 @@ export class WidgetDimmer<
     /** Uses the shared tile frame in the ioBroker themes (see `WidgetGeneric.usesIoBrokerFrame`) */
     static iobFrame = true;
 
-    /** The tile works as a 1\u00D7\u00BD tile too: symbol, name and brightness (see `widgetSupportsSmallSize`) */
+    /**
+     * Has a 1\u00D7\u00BD tile of its own ({@link renderSmall}): symbol, name and brightness; a tap
+     * switches, a swipe sideways dims (see `widgetSupportsSmallSize`)
+     */
     static supportsSmallSize = true;
 
     protected readonly setId: string | null;
@@ -121,12 +124,18 @@ export class WidgetDimmer<
     private readonly effectId: string | null;
     private readonly transitionTimeId: string | null;
 
-    /** The 1×1 tile itself is the control: a tap switches, dragging up or down dims */
+    /** The 1×1 and the 1×½ tile are the control themselves: a tap switches, dragging dims */
     private tileRef = React.createRef<HTMLDivElement>();
     /** Tells a drag on the 1×1 tile from a finger that scrolls the page across it */
     private readonly gesture = new TouchGestureGuard(this.tileRef);
-    /** Where a drag on the 1×1 tile began: it dims relative to that point */
-    private dragOrigin: { y: number; brightness: number; started: boolean; percent: number } | null = null;
+    /** Where a drag on the 1×1 or 1×½ tile began, along `axis`: it dims relative to that point */
+    private dragOrigin: {
+        axis: 'x' | 'y';
+        pos: number;
+        brightness: number;
+        started: boolean;
+        percent: number;
+    } | null = null;
     /** Inner part of the vertical bar of the 2×2 tile: its height is 0..100 % */
     private barRailRef = React.createRef<HTMLDivElement>();
     /** Tells a drag on the vertical bar from a finger that scrolls the page across it */
@@ -208,11 +217,12 @@ export class WidgetDimmer<
 
     static getConfigSchema(): { name: string; schema: ConfigItemPanel } {
         return {
-            name: 'Image settings', // ignored
+            // No name: the dialog is titled with the name of the widget
+            name: '',
             schema: {
                 type: 'panel',
                 items: {
-                    // Override base size to also expose 2x2
+                    // Override base size to also expose 2x2; the dialog adds 1x½ (supportsSmallSize)
                     size: {
                         type: 'select',
                         label: 'wm_Size',
@@ -232,7 +242,7 @@ export class WidgetDimmer<
                         ],
                         default: 'horizontal',
                         format: 'radio',
-                        hidden: "!data.size || data.size === '1x1'",
+                        hidden: "!data.size || data.size === '1x1' || data.size === '1x0.5'",
                     },
                     presets: {
                         newLine: true,
@@ -241,7 +251,7 @@ export class WidgetDimmer<
                         help: 'wm_Presets help',
                         default: DEFAULT_PRESETS.join(', '),
                         xs: 12,
-                        hidden: "!data.size || data.size === '1x1' || data.size === '2x0.5' || data.wideSliderStyle === 'round'",
+                        hidden: "!data.size || data.size === '1x1' || data.size === '1x0.5' || data.size === '2x0.5' || data.wideSliderStyle === 'round'",
                     },
                     brightnessStep: {
                         newLine: true,
@@ -251,7 +261,7 @@ export class WidgetDimmer<
                         max: 50,
                         default: 10,
                         xs: 12,
-                        hidden: "!data.size || data.size === '1x1' || data.wideSliderStyle !== 'round'",
+                        hidden: "!data.size || data.size === '1x1' || data.size === '1x0.5' || data.wideSliderStyle !== 'round'",
                     },
                     useValueByOn: {
                         newLine: true,
@@ -477,7 +487,12 @@ export class WidgetDimmer<
         }
     }
 
-    // --- 1×1 tile: a tap switches, dragging up or down dims ---
+    // --- 1×1 tile: a tap switches, dragging up or down dims; 1×½ tile: the same sideways ---
+
+    /** The low 1×½ tile is dimmed sideways, the 1×1 tile up and down */
+    private getTileAxis(): 'x' | 'y' {
+        return this.props.settings?.size === '1x0.5' ? 'x' : 'y';
+    }
 
     private clearLongPress(): void {
         if (this.longPressTimer) {
@@ -486,22 +501,29 @@ export class WidgetDimmer<
         }
     }
 
-    /** Brightness for the pointer at `clientY`; the tile height is the full range, counted from where the drag began */
-    private tileDragPercent(clientY: number): number {
+    /**
+     * Brightness for the pointer of `e`, counted from where the drag began: the tile height (1×1) or
+     * width (1×½) is the full range, up and to the right is brighter.
+     */
+    private tileDragPercent(e: { clientX: number; clientY: number }): number {
         const origin = this.dragOrigin;
-        const height = this.tileRef.current?.getBoundingClientRect().height || 0;
-        if (!origin || height <= 0) {
+        const rect = this.tileRef.current?.getBoundingClientRect();
+        const length = (origin?.axis === 'x' ? rect?.width : rect?.height) || 0;
+        if (!origin || length <= 0) {
             return this.state.brightness;
         }
-        return Math.min(100, Math.max(0, Math.round(origin.brightness + ((origin.y - clientY) / height) * 100)));
+        const delta = origin.axis === 'x' ? e.clientX - origin.pos : origin.pos - e.clientY;
+        return Math.min(100, Math.max(0, Math.round(origin.brightness + (delta / length) * 100)));
     }
 
     private onTilePointerDown = (e: React.PointerEvent<HTMLElement>): void => {
-        if (this.isReadOnly || !this.gesture.start(e, 'y')) {
+        const axis = this.getTileAxis();
+        if (this.isReadOnly || !this.gesture.start(e, axis)) {
             return;
         }
         const brightness = this.isTileActive() ? this.state.brightness : 0;
-        this.dragOrigin = { y: e.clientY, brightness, started: false, percent: brightness };
+        const pos = axis === 'x' ? e.clientX : e.clientY;
+        this.dragOrigin = { axis, pos, brightness, started: false, percent: brightness };
         e.currentTarget.setPointerCapture(e.pointerId);
 
         const longPress = this.getTileLongPress();
@@ -530,11 +552,11 @@ export class WidgetDimmer<
         }
         if (!this.dragOrigin.started) {
             // The way up to the tap tolerance does not count, so the value does not jump when the drag starts
-            const dy = e.clientY - this.dragOrigin.y;
-            this.dragOrigin.y += Math.sign(dy) * Math.min(Math.abs(dy), TAP_TOLERANCE);
+            const d = (this.dragOrigin.axis === 'x' ? e.clientX : e.clientY) - this.dragOrigin.pos;
+            this.dragOrigin.pos += Math.sign(d) * Math.min(Math.abs(d), TAP_TOLERANCE);
             this.dragOrigin.started = true;
         }
-        const brightness = this.tileDragPercent(e.clientY);
+        const brightness = this.tileDragPercent(e);
         this.dragOrigin.percent = brightness;
         this.setDimmerState({ dragging: true, brightness, isOn: this.isOnWith(brightness) });
     };
@@ -544,7 +566,7 @@ export class WidgetDimmer<
         this.clearLongPress();
         const gesture = this.gesture.end(e);
         // From the pointer: the state may not have the last move yet when the pointer goes up right after it
-        const percent = this.tileDragPercent(e.clientY);
+        const percent = this.tileDragPercent(e);
         const dragged = !!this.dragOrigin?.started;
         this.dragOrigin = null;
         if (gesture === 'drag' && dragged) {
@@ -974,6 +996,86 @@ export class WidgetDimmer<
                 </Box>
                 {/* Outside the control, so a click on them does not switch the light */}
                 {this.renderIndicators(this.renderSettingsButton())}
+            </Box>
+        );
+    }
+
+    /**
+     * 1×½: symbol on the left, name and brightness on the right, as the other small tiles. The tile
+     * fills from the left as the 1×1 tile does from the bottom; a tap switches, a swipe sideways dims.
+     */
+    renderSmall(): React.JSX.Element {
+        const { brightness, dragging } = this.state;
+        const isActive = this.isTileActive();
+        const readOnly = this.isReadOnly;
+        const name = this.props.settings?.name || this.state.name || '...';
+        // A light without a dimmer can only be switched: the tile is a button then
+        const dimmable = this.canDim();
+        const indicators = this.renderIndicators(this.renderSettingsButton());
+
+        return (
+            <Box
+                id={String(this.props.widget.id)}
+                className={this.getWidgetClass()}
+                sx={theme => WidgetGeneric.getStyleCompact(theme)}
+            >
+                <Box
+                    ref={this.gesture.ref}
+                    role={dimmable ? 'slider' : 'button'}
+                    tabIndex={readOnly ? -1 : 0}
+                    aria-label={name}
+                    aria-orientation={dimmable ? 'horizontal' : undefined}
+                    aria-valuemin={dimmable ? 0 : undefined}
+                    aria-valuemax={dimmable ? 100 : undefined}
+                    aria-valuenow={dimmable ? brightness : undefined}
+                    aria-valuetext={dimmable ? this.getValueText() : undefined}
+                    aria-pressed={dimmable ? undefined : isActive}
+                    aria-disabled={readOnly || undefined}
+                    onPointerDown={this.onTilePointerDown}
+                    onPointerMove={this.onTilePointerMove}
+                    onPointerUp={this.onTilePointerUp}
+                    onPointerCancel={this.onTilePointerCancel}
+                    onKeyDown={this.onTileKeyDown}
+                    sx={theme => ({
+                        position: 'relative',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.5,
+                        width: '100%',
+                        height: 80,
+                        boxSizing: 'border-box',
+                        textAlign: 'left',
+                        overflow: 'hidden',
+                        cursor: readOnly ? 'default' : 'pointer',
+                        touchAction: TOUCH_ACTION,
+                        userSelect: 'none',
+                        outline: 'none',
+                        ...this.applyTileStyles(theme, isActive),
+                        padding: this.getSmallTilePadding(!!indicators),
+                        '&:focus-visible': { boxShadow: `inset 0 0 0 2px ${theme.palette.primary.main}` },
+                    })}
+                >
+                    {/* The fill: the light color, stronger on the left; a mask works with any CSS color */}
+                    <Box
+                        aria-hidden
+                        sx={theme => ({
+                            position: 'absolute',
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: `${this.getFillPercent()}%`,
+                            pointerEvents: 'none',
+                            backgroundColor: this.getFillColor(theme),
+                            maskImage: 'linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.18))',
+                            WebkitMaskImage: 'linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.18))',
+                            transition: dragging ? 'none' : `width 0.4s ${EASE_OUT}, background-color 0.3s ease`,
+                            ...REDUCED_MOTION,
+                        })}
+                    />
+                    {this.renderSmallContent()}
+                </Box>
+                {/* Outside the control, so a click on them does not switch the light */}
+                {this.renderSmallIndicators(indicators)}
             </Box>
         );
     }
