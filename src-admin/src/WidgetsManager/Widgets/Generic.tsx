@@ -3637,6 +3637,16 @@ export class WidgetGeneric<
     }
 
     /**
+     * Fill behind the content of the 1×1 and 1×½ tiles in the ioBroker frame, for widgets whose
+     * value is a share of the tile, like the position of a blind. It is drawn first, absolutely
+     * positioned in the tile, under the symbol and the texts. Null (the default) draws none.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected renderTileFill(): React.ReactNode {
+        return null;
+    }
+
+    /**
      * 1×1 in the ioBroker frame: the symbol on its plate top left, the badges top right; at the
      * bottom the big value (if any), the name and the status.
      */
@@ -3668,6 +3678,7 @@ export class WidgetGeneric<
                             : undefined
                     }
                     sx={theme => ({
+                        position: 'relative',
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
@@ -3683,8 +3694,11 @@ export class WidgetGeneric<
                         padding: '16px',
                     })}
                 >
+                    {this.renderTileFill()}
                     <Box
                         sx={{
+                            // Positioned, so it stays above the fill of `renderTileFill`
+                            position: 'relative',
                             display: 'flex',
                             fontSize: 'clamp(40px, 24cqi, 52px)',
                             '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
@@ -3919,6 +3933,7 @@ export class WidgetGeneric<
                             : undefined
                     }
                     sx={theme => ({
+                        position: 'relative',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'flex-start',
@@ -3934,6 +3949,8 @@ export class WidgetGeneric<
                         padding: this.getSmallTilePadding(!!indicators),
                     })}
                 >
+                    {/* The parts of renderSmallContent are positioned, so they stay above the fill */}
+                    {this.renderTileFill()}
                     {this.renderSmallContent()}
                 </ButtonBase>
                 {this.renderSmallIndicators(indicators)}

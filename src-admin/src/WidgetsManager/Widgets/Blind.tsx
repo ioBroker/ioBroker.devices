@@ -66,6 +66,9 @@ const INNER_Y = FRAME;
 const INNER_W = VW - FRAME * 2;
 const INNER_H = VH - FRAME * 2;
 
+/** The fill of the tile slows down at the end, like the one of the dimmer */
+const FILL_EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+
 function WindowBase(props: { accent?: string; children: React.ReactNode }): React.JSX.Element {
     return (
         <React.Fragment>
@@ -826,6 +829,41 @@ export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSett
             cursor: this.props.settings?.blindType === 'curtain' ? 'ew-resize' : 'ns-resize',
             touchAction: TOUCH_ACTION,
         };
+    }
+
+    /**
+     * The position as a fill of the 1×1 and 1×½ tiles in the ioBroker frame, as the dimmer shows
+     * its brightness, but upright: the fill starts at the top and reaches down as far as the blind
+     * is open, 100% fills the whole tile, a closed blind none. A curtain opens from the middle, so
+     * its fill grows from the middle to both sides.
+     */
+    protected renderTileFill(): React.ReactNode {
+        const { position, dragging } = this.state;
+        const percent = Math.min(100, Math.max(0, position));
+        const curtain = this.props.settings?.blindType === 'curtain';
+        const mask = curtain
+            ? 'linear-gradient(to right, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.18))'
+            : 'linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.18))';
+        return (
+            <Box
+                aria-hidden
+                sx={theme => ({
+                    position: 'absolute',
+                    pointerEvents: 'none',
+                    ...(curtain
+                        ? { top: 0, bottom: 0, left: `${(100 - percent) / 2}%`, width: `${percent}%` }
+                        : { left: 0, right: 0, top: 0, height: `${percent}%` }),
+                    backgroundColor: this.getAccentColor() || theme.palette.primary.main,
+                    maskImage: mask,
+                    WebkitMaskImage: mask,
+                    // While dragging the fill follows the finger; otherwise it glides like the dimmer's
+                    transition: dragging
+                        ? 'none'
+                        : `height 0.4s ${FILL_EASE_OUT}, width 0.4s ${FILL_EASE_OUT}, left 0.4s ${FILL_EASE_OUT}, background-color 0.3s ease`,
+                    '@media (prefers-reduced-motion: reduce)': { transition: 'none !important' },
+                })}
+            />
+        );
     }
 
     protected renderTileIcon(): React.JSX.Element {
