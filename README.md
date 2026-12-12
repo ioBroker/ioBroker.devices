@@ -136,7 +136,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 4.4.7 (2026-12-12)
 * (@GermanBluefox) Widgets: in the ioBroker themes the logo of the start page ends at the bottom with the letters of the title and keeps a little more distance to it, instead of floating centred between the date and the title
 * (@GermanBluefox) Widgets: blinds in the ioBroker themes show their position as a fill of the 1×1 and 1×½ tiles, as the dimmer shows its brightness, but upright and like the blind itself: the fill comes down from the top as far as the blind is closed, a closed blind fills the whole tile; a curtain fills from both sides to the middle
 
@@ -163,10 +163,6 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) README: the MIT notice of Aura domu, whose look the Aura themes borrow
 * (@GermanBluefox) Widgets: the dialog "Add widget" was transparent with the Aura themes
 * (@GermanBluefox) Widgets: new sizes that span the whole row, ½, one or two rows high; the Sphere offers them
-
-### 4.4.2 (2026-12-10)
-* (@GermanBluefox) Widgets: new themes "Aura Dark" and "Aura Light" with soft raised tiles, a copper accent and animated tiles
-* (@GermanBluefox) Device Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error "Device ID … is not unique" (#755)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
