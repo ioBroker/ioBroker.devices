@@ -818,7 +818,16 @@ export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSett
 
         const blindType = this.props.settings?.blindType || 'shutter';
         return (
-            <Box sx={{ '& .blind-svg': { height: 40 } }}>
+            // In the ioBroker themes the drawing sits on the round plate like every other symbol,
+            // so it takes the size of a symbol (1em of the plate) instead of a fixed 40 px, which
+            // made the plate bigger than on the other tiles and pushed the value onto the name
+            <Box
+                sx={
+                    this.iobLook
+                        ? { display: 'flex', '& .blind-svg': { height: '1em', width: 'auto' } }
+                        : { '& .blind-svg': { height: 40 } }
+                }
+            >
                 <BlindSvg
                     position={position}
                     accent={accent}
