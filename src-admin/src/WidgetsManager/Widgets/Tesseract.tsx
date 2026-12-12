@@ -1084,10 +1084,10 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                 noWrap
                 sx={{
                     position: 'absolute',
-                    top: 'max(12px, 5cqi)',
-                    left: 'max(14px, 6cqi)',
+                    top: 'clamp(12px, 5cqi, 18px)',
+                    left: 'clamp(14px, 6cqi, 20px)',
                     right: 40,
-                    fontSize: 'max(0.62rem, 2.6cqi)',
+                    fontSize: 'clamp(0.62rem, 2.6cqi, 0.78rem)',
                     letterSpacing: '0.14em',
                     textTransform: 'uppercase',
                     opacity: 0.6,
@@ -1106,7 +1106,7 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                     position: 'absolute',
                     left: 0,
                     right: 0,
-                    bottom: compact ? 'max(8px, 4cqi)' : 'max(12px, 3.5cqi)',
+                    bottom: compact ? 'clamp(8px, 4cqi, 14px)' : 'clamp(12px, 3.5cqi, 18px)',
                     textAlign: 'center',
                     pointerEvents: 'none',
                     px: 1,
@@ -1114,8 +1114,9 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
             >
                 <Typography
                     noWrap
+                    title={this.state.status}
                     sx={theme => ({
-                        fontSize: compact ? 'max(0.7rem, 5cqi)' : 'max(0.85rem, 3.4cqi)',
+                        fontSize: compact ? 'clamp(0.7rem, 5cqi, 0.85rem)' : 'clamp(0.85rem, 3.4cqi, 1.05rem)',
                         fontWeight: 500,
                         lineHeight: 1.3,
                         color: this.state.alarm ? theme.palette.error.main : undefined,
@@ -1127,7 +1128,7 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                     <Typography
                         noWrap
                         sx={{
-                            fontSize: 'max(0.6rem, 2.3cqi)',
+                            fontSize: 'clamp(0.6rem, 2.3cqi, 0.72rem)',
                             letterSpacing: '0.12em',
                             textTransform: 'uppercase',
                             opacity: 0.55,
@@ -1189,14 +1190,14 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',
-                            p: 'max(14px, 5cqi)',
+                            p: 'clamp(14px, 5cqi, 20px)',
                             pr: 0,
                         }}
                     >
                         <Typography
                             noWrap
                             sx={{
-                                fontSize: 'max(0.62rem, 2.6cqi)',
+                                fontSize: 'clamp(0.62rem, 2.6cqi, 0.78rem)',
                                 letterSpacing: '0.14em',
                                 textTransform: 'uppercase',
                                 opacity: 0.6,
@@ -1207,8 +1208,10 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                         </Typography>
                         <Box sx={{ minWidth: 0 }}>
                             <Typography
+                                noWrap
+                                title={status}
                                 sx={theme => ({
-                                    fontSize: 'max(1rem, 5cqi)',
+                                    fontSize: 'clamp(1rem, 5cqi, 1.35rem)',
                                     fontWeight: 600,
                                     lineHeight: 1.2,
                                     color: alarm ? theme.palette.error.main : undefined,
@@ -1221,7 +1224,7 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                                     <Typography
                                         noWrap
                                         sx={{
-                                            fontSize: 'max(0.6rem, 2.4cqi)',
+                                            fontSize: 'clamp(0.6rem, 2.4cqi, 0.72rem)',
                                             letterSpacing: '0.1em',
                                             textTransform: 'uppercase',
                                             opacity: 0.55,
@@ -1232,7 +1235,7 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                                     <Typography
                                         noWrap
                                         sx={theme => ({
-                                            fontSize: 'max(0.8rem, 3.4cqi)',
+                                            fontSize: 'clamp(0.8rem, 3.4cqi, 1rem)',
                                             fontWeight: 500,
                                             color: lastEvent.alarm ? theme.palette.error.main : undefined,
                                         })}
@@ -1245,7 +1248,7 @@ export class WidgetTesseract extends WidgetGeneric<WidgetTesseractState, WidgetT
                         <Typography
                             noWrap
                             sx={{
-                                fontSize: 'max(0.58rem, 2.3cqi)',
+                                fontSize: 'clamp(0.58rem, 2.3cqi, 0.72rem)',
                                 letterSpacing: '0.12em',
                                 textTransform: 'uppercase',
                                 opacity: 0.55,
