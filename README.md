@@ -136,6 +136,9 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Widgets: the texts of the sphere widget no longer grow beyond the tile; a long alarm text such as "Alarm: Wohnzimmer" ends with "…" instead of being cut off
+
 ### 4.4.4 (2026-12-12)
 * (@GermanBluefox) Widgets: new themes "ioBroker Dark" and "ioBroker Light" in the brand colours: calm surfaces instead of frames; a tile that is on is tinted in the colour of its kind (amber light, teal blinds, orange heating, red open window), its symbol sits on a round plate and its status takes the same colour
 * (@GermanBluefox) Widgets: new size 1×½, one column wide with the symbol on the left and name and status on the right, for switches, lights, sensors, alarms and the other device widgets; on dimmers and color lights a swipe sideways dims
