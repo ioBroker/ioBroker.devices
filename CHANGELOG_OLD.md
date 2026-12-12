@@ -1,4 +1,11 @@
 # Older changes
+## 4.4.1 (2026-12-06)
+* (@GermanBluefox) Devices directly in `alias.0` (without a folder) are now shown in the GUI
+* (@GermanBluefox) Moving, renaming or copying an "Info" device no longer changes the IDs of its states
+* (@GermanBluefox) Device editor: picking another alias takes its datapoint, and a failed save shows an error instead of loading forever (#748)
+* (@GermanBluefox) Requires admin 7.6.20 or newer
+* (@GermanBluefox) Updated packages
+
 ## 4.4.0 (2026-11-13)
 * (@GermanBluefox) Web components: the settings types `selectSendTo` and `autocompleteSendTo` (`@iobroker/web-components` 0.8.0) ask the adapter that brings the component (`<adapter>.0`) when the setting names no `instance`, and not devices itself; also in the forms a component opens as a dialog
 * (@GermanBluefox) Fixed: a setting of type `selectSendTo` no longer spins forever when the instance does not answer - it shows a text field, so the value stays editable (`@iobroker/json-config` 10.1.22)

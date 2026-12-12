@@ -51,12 +51,4 @@ const __mfImport = (src) =>
   if (__mfReactServerModuleCache?.pendingShareLoads) {
     await Promise.all(__mfReactServerModuleCache.pendingShareLoads);
   }
-<<<<<<<< HEAD:admin/assets/mf-entry-bootstrap-0-7f46212e.js
-<<<<<<<< HEAD:admin/assets/mf-entry-bootstrap-0-7f46212e.js
-})().then(() => __mfImport("./index-I_OV35uO.js"));
-========
-})().then(() => __mfImport("./index-SAcYXKGM.js"));
->>>>>>>> origin/fix/blind-tile-icon-size:admin/assets/mf-entry-bootstrap-0-450cf7b8.js
-========
-})().then(() => __mfImport("./index-Cf0-4QIP.js"));
->>>>>>>> origin/fix/image-buttons-wrap:admin/assets/mf-entry-bootstrap-0-3f16a780.js
+})().then(() => __mfImport("./index-97agGHzD.js"));

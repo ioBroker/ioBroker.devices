@@ -136,7 +136,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 4.4.6 (2026-12-12)
 * (@GermanBluefox) Widgets: the themes "ioBroker Dark" and "ioBroker Light" are at the top of the theme list
 * (@GermanBluefox) Widgets: blinds in the ioBroker themes: the symbol has the size of the other symbols on a round plate again (it was bigger and oval and pushed the position onto the name), and the 1×1 and 1×½ tiles are worked as in the other themes: drag up/down (curtain: sideways) to set the position, tap to open, stop or close
 * (@GermanBluefox) Widgets: the buttons for the background image (upload, camera, browse) keep the width of their text in a narrow settings dialog and wrap to a second line, instead of the text running over the frame
@@ -163,13 +163,6 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 ### 4.4.2 (2026-12-10)
 * (@GermanBluefox) Widgets: new themes "Aura Dark" and "Aura Light" with soft raised tiles, a copper accent and animated tiles
 * (@GermanBluefox) Device Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error "Device ID … is not unique" (#755)
-
-### 4.4.1 (2026-12-06)
-* (@GermanBluefox) Devices directly in `alias.0` (without a folder) are now shown in the GUI
-* (@GermanBluefox) Moving, renaming or copying an "Info" device no longer changes the IDs of its states
-* (@GermanBluefox) Device editor: picking another alias takes its datapoint, and a failed save shows an error instead of loading forever (#748)
-* (@GermanBluefox) Requires admin 7.6.20 or newer
-* (@GermanBluefox) Updated packages
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
