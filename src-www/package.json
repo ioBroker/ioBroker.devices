@@ -4,7 +4,7 @@
     "private": true,
     "dependencies": {
         "@emotion/styled": "^11.14.1",
-        "@iobroker/gui-components": "^10.4.10",
+        "@iobroker/gui-components": "^10.4.15",
         "@iobroker/json-config": "^10.1.27",
         "@iobroker/type-detector": "^6.2.0",
         "@iobroker/types": "^7.2.5",

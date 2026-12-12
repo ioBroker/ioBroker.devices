@@ -141,6 +141,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) Widgets: new size 1×½, one column wide with the symbol on the left and name and status on the right, for switches, lights, sensors, alarms and the other device widgets; on dimmers and color lights a swipe sideways dims
 * (@GermanBluefox) Widgets: the settings dialog of dimmers, color lights, blinds, alarms and images shows the name of the widget instead of "Image settings"
 * (@GermanBluefox) Widgets: windows, doors and contacts can say "open is the good state" (e.g. shore power): the status line shows them green with the active text while open and red with the inactive text while closed, not as an open door
+* (@GermanBluefox) Updated @iobroker/gui-components to 10.4.15: line icons in the icon selector
 
 ### 4.4.3 (2026-12-11)
 * (@GermanBluefox) Widgets: new widget "Sphere" - a cube in four dimensions, a pearl, a swarm of points or a crystal; the rooms sit on it, every event and every small update runs through it, with color presets or own colors
