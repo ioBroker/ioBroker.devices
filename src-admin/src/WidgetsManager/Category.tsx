@@ -49,7 +49,15 @@ import { SortableContext, useSortable, rectSortingStrategy, arrayMove } from '@d
 import { CSS } from '@dnd-kit/utilities';
 
 import { Types } from '@iobroker/type-detector';
-import { I18n, Icon, IconResult, IconTrash } from '@iobroker/gui-components';
+import {
+    I18n,
+    Icon,
+    IconResult,
+    IconRoom,
+    IconTrash,
+    getIconRoomColor,
+    getIconRoomLook,
+} from '@iobroker/gui-components';
 
 import { detectBrowser } from './SidePanelInstallDialog';
 import {
@@ -139,7 +147,6 @@ import type {
 import { WidgetGeneric, getTileStyles } from './Widgets/Generic';
 import { AURA_PIT_RESET, AURA_STAGGER, AuraPointerLight, isAuraTheme } from './auraTheme';
 import { IOBROKER_DISPLAY_FONT, getIoBrokerTokens, isIoBrokerPreset } from './iobrokerTheme';
-import { RoomIcon, getRoomColor, getRoomLook, isOwnRoomIcon } from './roomIcons';
 
 interface CategoryProps {
     category: CategoryInfo;
@@ -3227,9 +3234,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     }
 
     /**
-     * The symbol of a room. A picture, file or emoji that the user picked stays; otherwise the room
-     * gets the modern line symbol of its kind, found from its name and ID. The dated inline SVGs
-     * that the admin offers for rooms give way to it too. Draws in `currentColor`.
+     * The icon of a room from gui-components: a picture, file or emoji that the user picked stays;
+     * otherwise the room gets the line icon of its kind, found from its name and ID. The dated inline
+     * SVGs that the admin offers for rooms give way to it too. Draws in `currentColor`.
      */
     private renderRoomSymbol(
         categoryId: string | number,
@@ -3237,39 +3244,23 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         size: number,
         color?: string,
     ): React.JSX.Element {
-        if (icon && isOwnRoomIcon(icon)) {
-            return (
-                <Icon
-                    src={icon}
-                    style={{ width: size, height: size, flexShrink: 0, color: color || undefined }}
-                    // Emoji icons are rendered by `Icon` as a span with a hard-coded `marginTop: -8`
-                    styleUTF8={{ marginTop: 0, height: 'auto', lineHeight: 1, fontSize: size }}
-                />
-            );
-        }
-        const look = getRoomLook(this.state.names[categoryId], categoryId);
-        if (!look && icon) {
-            // An inline SVG of the user's own for a room of no known kind
-            return (
-                <Icon
-                    src={icon}
-                    style={{ width: size, height: size, flexShrink: 0, color: color || undefined }}
-                />
-            );
-        }
         return (
-            <RoomIcon
-                icon={look?.icon || 'house'}
+            <IconRoom
+                name={this.state.names[categoryId]}
+                id={String(categoryId)}
+                icon={icon}
                 size={size}
-                color={color}
+                // the stroke of the room cards in the design
+                strokeWidth={1.8}
+                style={color ? { color } : undefined}
             />
         );
     }
 
     /** Colour of a room without a colour of its own in the ioBroker themes: the hue of its kind */
     private getRoomKindColor(categoryId: string | number, mode: 'dark' | 'light'): string | undefined {
-        const look = getRoomLook(this.state.names[categoryId], categoryId);
-        return look ? getRoomColor(look, mode) : undefined;
+        const look = getIconRoomLook(this.state.names[categoryId], String(categoryId));
+        return look ? getIconRoomColor(look, mode) : undefined;
     }
 
     /**
