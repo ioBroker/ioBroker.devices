@@ -19,7 +19,7 @@ import { Close, Save } from '@mui/icons-material';
 import { I18n, IconTrash, type IobTheme } from '@iobroker/gui-components';
 import type { AdminConnection } from '@iobroker/socket-client';
 
-import { type WidgetSettingsBase } from '../../../packages/dm-widgets/src/index';
+import type { WidgetSettingsBase } from '../../../packages/dm-widgets/src/index';
 import { SIZE_OPTIONS } from './CustomWidgetConfigs';
 import { getConfigDefault, SIZE_OPTIONS_WITH_SMALL } from './configUtils';
 import type { WidgetGroup } from './groupUtils';

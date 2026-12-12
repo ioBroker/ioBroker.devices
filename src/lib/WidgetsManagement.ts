@@ -149,7 +149,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     /** Only devices with `common.custom[namespace].enabled === true` */
     private enabledDevices: DevicesPatternControl[] = [];
     private loaded: Promise<void> | null = null;
-    private notifyTimeout: ReturnType<typeof setTimeout> | null = null;
+    private notifyTimeout: ioBroker.Timeout | undefined | null = null;
     private invalidatedIds: string[] = [];
     /** Lazily rebuilt sorted keys cache */
     private _sortedKeys: string[] | null = null;
@@ -787,9 +787,9 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
      */
     private scheduleNotify(): void {
         if (this.notifyTimeout) {
-            clearTimeout(this.notifyTimeout);
+            this.adapter.clearTimeout(this.notifyTimeout);
         }
-        this.notifyTimeout = setTimeout(async () => {
+        this.notifyTimeout = this.adapter.setTimeout(async () => {
             this.notifyTimeout = null;
             this.adapter.log.debug(`Update objects because of: ${this.invalidatedIds.join(', ')}`);
             this.invalidatedIds = [];
@@ -811,7 +811,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
      */
     public override destroy(): void {
         if (this.notifyTimeout) {
-            clearTimeout(this.notifyTimeout);
+            this.adapter.clearTimeout(this.notifyTimeout);
             this.notifyTimeout = null;
         }
         super.destroy();

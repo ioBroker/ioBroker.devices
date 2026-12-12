@@ -22,3 +22,6 @@ admin/i18n/*/flat.txt
 /packages/dm-widgets/build/
 /src-admin/.__mf__temp/
 /src-www/.__mf__temp/
+# compiled by mistake next to the sources (repository checker W5034); the output goes to build/
+/packages/dm-widgets/src/*.js
+/packages/dm-widgets/src/*.js.map

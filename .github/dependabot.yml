@@ -29,7 +29,10 @@ updates:
       default-days: 7
 
   - package-ecosystem: 'npm'
-    directory: '/src-admin'
+    directories:
+      - '/src-admin'
+      - '/src-www'
+      - '/packages/dm-widgets'
     schedule:
       interval: 'cron'
       timezone: 'Europe/Berlin'

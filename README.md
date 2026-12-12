@@ -139,6 +139,8 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Widgets: the texts of the sphere widget no longer grow beyond the tile; a long alarm text such as "Alarm: Wohnzimmer" ends with "…" instead of being cut off
 * (@GermanBluefox) Widgets: rooms get the modern line icons of gui-components that fit their name (sofa for the living room, pot for the kitchen, bed, bath, car, trees and more, also in English, Russian and other languages); in the ioBroker themes each kind of room has its own colour. The dated room icons of the admin give way to them, pictures and emojis picked by the user stay
+* (@GermanBluefox) Fixed the warnings of the repository checker: stray compiled files removed from `packages/dm-widgets/src`, the GUI notification uses an adapter timer, dependabot also watches `src-www` and `packages/dm-widgets`, the license is the last section of the README
+* (@GermanBluefox) Updated dependencies with security fixes (lodash, ws, follow-redirects, node-forge)
 
 ### 4.4.4 (2026-12-12)
 * (@GermanBluefox) Widgets: new themes "ioBroker Dark" and "ioBroker Light" in the brand colours: calm surfaces instead of frames; a tile that is on is tinted in the colour of its kind (amber light, teal blinds, orange heating, red open window), its symbol sits on a round plate and its status takes the same colour
@@ -170,10 +172,13 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
-## License
+## Third-party notices
+The Aura themes of the widgets take their look - the palette, the shadows and the tile animations - from
+[Aura domu](https://github.com/krystianokris/aura-domu), published under the MIT License:
+
 MIT License
 
-Copyright (c) 2019-2026 bluefox <dogafox@gmail.com>
+Copyright (c) 2026 krystianokris
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -193,13 +198,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Third-party notices
-The Aura themes of the widgets take their look - the palette, the shadows and the tile animations - from
-[Aura domu](https://github.com/krystianokris/aura-domu), published under the MIT License:
-
+## License
 MIT License
 
-Copyright (c) 2026 krystianokris
+Copyright (c) 2019-2026 bluefox <dogafox@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
