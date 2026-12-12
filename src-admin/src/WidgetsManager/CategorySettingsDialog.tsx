@@ -614,13 +614,15 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                         >
                             {I18n.t('wm_Background image')}
                         </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        {/* The buttons keep the width of their text and wrap to a new line in a
+                            narrow dialog, instead of shrinking until the text runs over the frame */}
+                        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                             <Button
                                 variant="outlined"
                                 size="small"
                                 startIcon={<CloudUpload />}
                                 onClick={() => fileInputRef.current?.click()}
-                                sx={{ textTransform: 'none', flex: 1 }}
+                                sx={{ textTransform: 'none', flex: '1 1 auto', whiteSpace: 'nowrap' }}
                             >
                                 {I18n.t('wm_Upload')}
                             </Button>
@@ -629,14 +631,14 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                                 arrow
                                 slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
                             >
-                                <span style={{ flex: 1 }}>
+                                <span style={{ flex: '1 1 auto', display: 'flex' }}>
                                     <Button
                                         variant="outlined"
                                         size="small"
                                         startIcon={<CameraAlt />}
                                         onClick={() => void openCamera()}
                                         disabled={!cameraAvailable}
-                                        sx={{ textTransform: 'none', width: '100%' }}
+                                        sx={{ textTransform: 'none', width: '100%', whiteSpace: 'nowrap' }}
                                     >
                                         {I18n.t('wm_Take photo')}
                                     </Button>
@@ -647,7 +649,7 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                                 size="small"
                                 startIcon={<FolderOpen />}
                                 onClick={() => setFileDialogOpen(true)}
-                                sx={{ textTransform: 'none', flex: 1 }}
+                                sx={{ textTransform: 'none', flex: '1 1 auto', whiteSpace: 'nowrap' }}
                             >
                                 {I18n.t('wm_Browse')}
                             </Button>
