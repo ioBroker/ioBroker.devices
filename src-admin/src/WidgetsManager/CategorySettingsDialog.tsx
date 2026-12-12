@@ -763,6 +763,8 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                             onChange={e => setLocal({ ...local, wmTheme: e.target.value as WmThemeId })}
                             sx={{ mt: 2 }}
                         >
+                            <MenuItem value="iobrokerDark">{I18n.t('wm_theme_iobrokerDark')}</MenuItem>
+                            <MenuItem value="iobrokerLight">{I18n.t('wm_theme_iobrokerLight')}</MenuItem>
                             <MenuItem value="auto">{I18n.t('wm_theme_auto')}</MenuItem>
                             <MenuItem value="dark">{I18n.t('wm_theme_dark')}</MenuItem>
                             <MenuItem value="light">{I18n.t('wm_theme_light')}</MenuItem>
@@ -773,8 +775,6 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                             <MenuItem value="styling-grey">{I18n.t('wm_theme_styling-grey')}</MenuItem>
                             <MenuItem value="auraDark">{I18n.t('wm_theme_auraDark')}</MenuItem>
                             <MenuItem value="auraLight">{I18n.t('wm_theme_auraLight')}</MenuItem>
-                            <MenuItem value="iobrokerDark">{I18n.t('wm_theme_iobrokerDark')}</MenuItem>
-                            <MenuItem value="iobrokerLight">{I18n.t('wm_theme_iobrokerLight')}</MenuItem>
                         </TextField>
                     ) : null}
 
