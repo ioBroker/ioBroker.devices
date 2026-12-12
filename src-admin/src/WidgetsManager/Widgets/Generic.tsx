@@ -1134,6 +1134,19 @@ const DEFAULT_INDICATORS: IndicatorValues = {
     windowOpen: null,
 };
 
+/** Pointer handlers a widget hands the tile of the ioBroker frame, see `getIobTileGesture` */
+export interface IobTileGesture {
+    ref: (el: HTMLElement | null) => void;
+    onPointerDown: (e: React.PointerEvent) => void;
+    onPointerMove: (e: React.PointerEvent) => void;
+    onPointerUp: (e: React.PointerEvent) => void;
+    onPointerCancel: (e: React.PointerEvent) => void;
+    /** CSS cursor while hovering the tile, e.g. `ns-resize` */
+    cursor: string;
+    /** CSS touch-action, so the browser still scrolls the page along the other axis */
+    touchAction: string;
+}
+
 export class WidgetGeneric<
     TState extends WidgetGenericState = WidgetGenericState,
     TSettings extends WidgetGenericSettings = WidgetGenericSettings,
@@ -3613,6 +3626,17 @@ export class WidgetGeneric<
     }
 
     /**
+     * Pointer handlers for the whole tile in the ioBroker frame (1×1 and 1×½), for widgets that are
+     * worked by dragging over the tile, like a blind: drag to set the position, tap to run it. The
+     * handlers then take the place of the click: a tap must be told apart from a drag by them.
+     * Null (the default) keeps the plain click of {@link onTileClick}.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected getIobTileGesture(): IobTileGesture | null {
+        return null;
+    }
+
+    /**
      * 1×1 in the ioBroker frame: the symbol on its plate top left, the badges top right; at the
      * bottom the big value (if any), the name and the status.
      */
@@ -3620,7 +3644,8 @@ export class WidgetGeneric<
         const isActive = this.isTileActive();
         const indicators = this.renderIndicators(this.renderSettingsButton());
         const chartAction = this.hasChartAction();
-        const clickable = this.tileClickable() || chartAction;
+        const gesture = this.getIobTileGesture();
+        const clickable = !gesture && (this.tileClickable() || chartAction);
         const value = this.renderIobValue('left');
 
         return (
@@ -3632,6 +3657,11 @@ export class WidgetGeneric<
                 <ButtonBase
                     component="div"
                     disableRipple={!clickable}
+                    ref={gesture?.ref}
+                    onPointerDown={gesture?.onPointerDown}
+                    onPointerMove={gesture?.onPointerMove}
+                    onPointerUp={gesture?.onPointerUp}
+                    onPointerCancel={gesture?.onPointerCancel}
                     onClick={
                         clickable
                             ? () => (chartAction ? this.openWidgetDialog('chart') : this.onTileClick())
@@ -3646,9 +3676,10 @@ export class WidgetGeneric<
                         aspectRatio: '1',
                         textAlign: 'left',
                         overflow: 'hidden',
-                        cursor: clickable ? 'pointer' : 'default',
+                        cursor: gesture ? gesture.cursor : clickable ? 'pointer' : 'default',
+                        ...(gesture && { touchAction: gesture.touchAction, userSelect: 'none' }),
                         ...this.applyTileStyles(theme, isActive),
-                        ...(!clickable && { '&:active': { transform: 'none' } }),
+                        ...(!clickable && !gesture && { '&:active': { transform: 'none' } }),
                         padding: '16px',
                     })}
                 >
@@ -3865,7 +3896,8 @@ export class WidgetGeneric<
         const settingsButton = this.renderSettingsButton();
         const indicators = this.renderIndicators(settingsButton);
         const chartAction = this.hasChartAction();
-        const clickable = this.tileClickable() || chartAction;
+        const gesture = this.getIobTileGesture();
+        const clickable = !gesture && (this.tileClickable() || chartAction);
 
         return (
             <Box
@@ -3876,6 +3908,11 @@ export class WidgetGeneric<
                 <ButtonBase
                     component="div"
                     disableRipple={!clickable}
+                    ref={gesture?.ref}
+                    onPointerDown={gesture?.onPointerDown}
+                    onPointerMove={gesture?.onPointerMove}
+                    onPointerUp={gesture?.onPointerUp}
+                    onPointerCancel={gesture?.onPointerCancel}
                     onClick={
                         clickable
                             ? () => (chartAction ? this.openWidgetDialog('chart') : this.onTileClick())
@@ -3890,9 +3927,10 @@ export class WidgetGeneric<
                         height: 80,
                         textAlign: 'left',
                         overflow: 'hidden',
-                        cursor: clickable ? 'pointer' : 'default',
+                        cursor: gesture ? gesture.cursor : clickable ? 'pointer' : 'default',
+                        ...(gesture && { touchAction: gesture.touchAction, userSelect: 'none' }),
                         ...this.applyTileStyles(theme, isActive),
-                        ...(!clickable && { '&:active': { transform: 'none' } }),
+                        ...(!clickable && !gesture && { '&:active': { transform: 'none' } }),
                         padding: this.getSmallTilePadding(!!indicators),
                     })}
                 >

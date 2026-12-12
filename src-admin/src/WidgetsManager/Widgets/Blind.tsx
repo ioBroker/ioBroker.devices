@@ -12,6 +12,7 @@ import { I18n } from '@iobroker/gui-components';
 
 import WidgetGeneric, {
     isNeumorphicTheme,
+    type IobTileGesture,
     type WidgetGenericProps,
     type WidgetGenericState,
     type WidgetGenericSettings,
@@ -807,6 +808,26 @@ export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSett
         );
     }
 
+    /**
+     * In the ioBroker frame the 1×1 and 1×½ tiles have no buttons: as in the other themes, a drag
+     * over the tile sets the position (up/down for a shutter, sideways for a curtain) and a tap
+     * runs it (open, stop, close).
+     */
+    protected getIobTileGesture(): IobTileGesture | null {
+        if (this.isReadOnly) {
+            return null;
+        }
+        return {
+            ref: this.gesture.ref,
+            onPointerDown: this.onPointerDown,
+            onPointerMove: this.onPointerMove,
+            onPointerUp: this.onPointerUp,
+            onPointerCancel: this.onPointerCancel,
+            cursor: this.props.settings?.blindType === 'curtain' ? 'ew-resize' : 'ns-resize',
+            touchAction: TOUCH_ACTION,
+        };
+    }
+
     protected renderTileIcon(): React.JSX.Element {
         const baseIcon = super.renderTileIcon();
         if (baseIcon) {
@@ -824,7 +845,8 @@ export class WidgetBlind extends WidgetGeneric<WidgetBlindState, BlindWidgetSett
             <Box
                 sx={
                     this.iobLook
-                        ? { display: 'flex', '& .blind-svg': { height: '1em', width: 'auto' } }
+                        ? // A square box of 1em, so the plate around it stays round; the drawing is centred in it
+                          { display: 'flex', '& .blind-svg': { height: '1em', width: '1em' } }
                         : { '& .blind-svg': { height: 40 } }
                 }
             >
