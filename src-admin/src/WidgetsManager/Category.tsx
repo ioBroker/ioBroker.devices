@@ -393,6 +393,15 @@ const IOB_TITLE_SX = {
     letterSpacing: '-0.02em',
 } as const;
 
+/**
+ * Logo of the start page in the ioBroker themes. The header there has two lines, the date and
+ * the title, and a logo centred on both floats above the title. It sits at the bottom instead and
+ * ends with the letters of the title: the title line is 22px * 1.334 high, and its letters end
+ * 7.5px above the bottom of the line (half the line gap plus the descent of the display font).
+ * 4px more than the gap of the row keep it off the text.
+ */
+const IOB_ROOT_ICON_STYLE = { alignSelf: 'flex-end', marginBottom: 7.5, marginRight: 4 } as const;
+
 /** Width of a room card in the ioBroker themes: two fit on a 390px phone */
 const IOB_ROOM_MIN_PX = 160;
 
@@ -4171,7 +4180,12 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                         return headerIcon ? (
                                             <Icon
                                                 src={headerIcon}
-                                                style={{ width: 28, height: 28, color: catColor || undefined }}
+                                                style={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    color: catColor || undefined,
+                                                    ...(this.iobLook ? IOB_ROOT_ICON_STYLE : {}),
+                                                }}
                                                 // Emoji icons are rendered by `Icon` as a span with a
                                                 // hard-coded `marginTop: -8`, lifting the glyph off
                                                 // the header baseline.
