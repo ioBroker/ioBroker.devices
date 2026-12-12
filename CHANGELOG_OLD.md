@@ -1,4 +1,13 @@
 # Older changes
+## 4.3.2 (2026-11-10)
+* (@GermanBluefox) Nested folders under alias.0 keep their place, name and color in the GUI; only folders on the top level are merged with a room of the same name (issue #739)
+* (@GermanBluefox) New widget "Note (Markdown)" for free text like comments or instructions
+* (@GermanBluefox) Updated packages
+* (@GermanBluefox) Animated icons of `@iobroker/gui-components`: the folder buttons "expand/collapse all" show on hover what they will do, the button "clear filter" has the funnel with the cross, the rows of an opened folder slide out, the widget groups open and close animated, and the notices "not active", "no permission" and "could not be loaded" have their own symbol
+* (@GermanBluefox) The switch to hide the config button in the runtime is back in the settings of the root category; users without the edit right still do not see the button
+* (@GermanBluefox) If the devices cannot be loaded, for example because the user may not call `sendTo`, the page says so instead of loading forever
+* (@GermanBluefox) The list of devices only holds what the logged-in user may read according to the ACLs of the objects (js-controller 7.2.5 or newer). A changed ACL counts at once
+
 ## 4.3.1 (2026-11-07)
 * (@GermanBluefox) Color light 2×2: the saved colors are shown on the tile and applied with a tap
 * (@GermanBluefox) Saving a device no longer resets the names of its states; only the states that were changed are written (issue #725)
