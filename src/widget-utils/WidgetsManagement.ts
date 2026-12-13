@@ -8,6 +8,7 @@ import type { WidgetInfo, CategoryInfo, DeviceStatus } from '@iobroker/dm-widget
 import type { RetVal, BackendToGuiCommand } from './types';
 import type { WmResponseItems, WmWebComponentInstance } from './types/api';
 import { canReadObject, itemsForUser, type ObjectReader } from './itemsForUser';
+import { getWebComponentFiles } from './webComponentFiles';
 
 export abstract class WidgetsManagement<TAdapter extends AdapterInstance = AdapterInstance> {
     protected widgets?: Map<string, WidgetInfo>;
@@ -169,18 +170,18 @@ export abstract class WidgetsManagement<TAdapter extends AdapterInstance = Adapt
                             result[adapterName] = common.deviceWidgets;
                         }
                     }
-                    // not in the types of js-controller (yet)
-                    const list = (common as { webComponents?: unknown } | undefined)?.webComponents;
-                    if (Array.isArray(list)) {
-                        const urls = list.filter((url): url is string => typeof url === 'string' && !!url);
-                        const adapterName = row.id.split('.')[2];
-                        // every instance of an adapter lists the same files
-                        if (urls.length && !webComponents.some(other => other._id.split('.')[2] === adapterName)) {
-                            webComponents.push({
-                                _id: row.id,
-                                common: { version: common?.version, webComponents: urls },
-                            });
-                        }
+                    // not in the types of js-controller (yet); paths or the short forms of the manifests, the frontend
+                    // gets the paths
+                    const urls = getWebComponentFiles(
+                        (common as { webComponents?: unknown } | undefined)?.webComponents,
+                    );
+                    const adapterName = row.id.split('.')[2];
+                    // every instance of an adapter lists the same files
+                    if (urls.length && !webComponents.some(other => other._id.split('.')[2] === adapterName)) {
+                        webComponents.push({
+                            _id: row.id,
+                            common: { version: common?.version, webComponents: urls },
+                        });
                     }
                 }
             }
