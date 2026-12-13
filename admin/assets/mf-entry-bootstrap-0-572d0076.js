@@ -51,4 +51,4 @@ const __mfImport = (src) =>
   if (__mfReactServerModuleCache?.pendingShareLoads) {
     await Promise.all(__mfReactServerModuleCache.pendingShareLoads);
   }
-})().then(() => __mfImport("./index-DT7D-LLF.js"));
+})().then(() => __mfImport("./index-DZus__j8.js"));

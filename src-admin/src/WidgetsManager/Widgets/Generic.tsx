@@ -2559,7 +2559,8 @@ export class WidgetGeneric<
             });
     }
 
-    private startChartRefresh(): void {
+    /** (Re)start loading the background chart, e.g. after the states of `getHistoryIds()` changed */
+    protected startChartRefresh(): void {
         if (this.chartTimer) {
             clearInterval(this.chartTimer);
             this.chartTimer = null;

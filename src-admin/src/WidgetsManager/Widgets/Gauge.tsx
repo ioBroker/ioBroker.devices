@@ -97,6 +97,20 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                 usePercentage: { type: 'checkbox', label: 'wm_Color levels as percent', default: true },
                 smoothGradient: { type: 'checkbox', label: 'wm_Smooth gradient', default: false },
                 colorLevels: { type: 'component', subType: 'colorLevels', label: 'wm_Color levels' },
+                // History of the state in the background of the tile (only if the state is recorded)
+                chartHours: {
+                    type: 'select',
+                    label: 'wm_Chart',
+                    options: [
+                        { value: 0, label: 'wm_Off' },
+                        { value: 1, label: '1h' },
+                        { value: 3, label: '3h' },
+                        { value: 6, label: '6h' },
+                        { value: 12, label: '12h' },
+                        { value: 24, label: '24h' },
+                    ],
+                    default: 12,
+                },
             },
         };
     }
@@ -131,6 +145,10 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
             this.unsubscribe();
             this.subscribe();
             this.resolveHistory();
+            this.startChartRefresh();
+        } else if (prevProps.settings.color !== this.props.settings.color) {
+            // the colour of the chart is taken when the history is loaded
+            this.startChartRefresh();
         }
         if (prevProps.settings.gaugeStateId2 !== this.props.settings.gaugeStateId2) {
             this.unsubscribe2();
@@ -358,6 +376,16 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
             return formatFloat(raw, 1, isFloatComma);
         }
         return formatFloat(raw, 1, isFloatComma);
+    }
+
+    /** The main state feeds the chart in the background of the tile, if it is recorded */
+    protected getHistoryIds(): { id: string; color: string }[] {
+        const { gaugeStateId, color } = this.props.settings;
+        return gaugeStateId ? [{ id: gaugeStateId, color: color || '#2196f3' }] : [];
+    }
+
+    protected getChartUnit(): string | undefined {
+        return this.displayUnit || undefined;
     }
 
     protected onTileClick(): void {
@@ -655,6 +683,7 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                         ...this.applyTileStyles(theme, this.state.value != null, { interactive: clickable }),
                     })}
                 >
+                    {this.renderChart()}
                     {indicators}
                     <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {this.renderArc(100)}
@@ -715,6 +744,7 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                         ...this.applyTileStyles(theme, value != null, { interactive: clickable }),
                     })}
                 >
+                    {this.renderChart()}
                     {indicators}
                     {this.renderArc(56)}
 
@@ -777,6 +807,7 @@ export class WidgetGauge extends WidgetGeneric<WidgetGaugeState, WidgetGaugeSett
                         padding: isNeumorphicTheme(theme) ? 'max(12px, 4cqi)' : 'max(16px, 5cqi)',
                     })}
                 >
+                    {this.renderChart()}
                     {indicators}
                     <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {this.renderArc(120)}
