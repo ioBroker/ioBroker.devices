@@ -1,4 +1,10 @@
 # Older changes
+## 4.4.3 (2026-12-11)
+* (@GermanBluefox) Widgets: new widget "Sphere" - a cube in four dimensions, a pearl, a swarm of points or a crystal; the rooms sit on it, every event and every small update runs through it, with color presets or own colors
+* (@GermanBluefox) README: the MIT notice of Aura domu, whose look the Aura themes borrow
+* (@GermanBluefox) Widgets: the dialog "Add widget" was transparent with the Aura themes
+* (@GermanBluefox) Widgets: new sizes that span the whole row, ½, one or two rows high; the Sphere offers them
+
 ## 4.4.2 (2026-12-10)
 * (@GermanBluefox) Widgets: new themes "Aura Dark" and "Aura Light" with soft raised tiles, a copper accent and animated tiles
 * (@GermanBluefox) Device Manager: a device whose state is in a room or function on its own is no longer listed twice, which ended in the error "Device ID … is not unique" (#755)
