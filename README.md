@@ -136,6 +136,9 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Widgets: on a phone the widgets stand two to a row, so a 2×1 widget (weather, clock, map) fills the whole width; before, phones of 430 to 600 px got three columns and a 2×1 widget only two thirds of the width
+
 ### 4.4.8 (2026-12-13)
 * (@GermanBluefox) Widgets: the web components of adapters that list them in the short form of `@iobroker/web-components` (an object with the manifest path in `manifest`, e.g. trips, flow, echarts) are offered as tiles too; up to now the backend passed only plain paths to the page
 * (@GermanBluefox) Widgets: the gauge shows the history of its state in the background of the tile, if the state is recorded; the period (or off) is chosen in the settings of the gauge

@@ -405,6 +405,12 @@ const IOB_ROOT_ICON_STYLE = { alignSelf: 'flex-end', marginBottom: 7.5, marginRi
 /** Width of a room card in the ioBroker themes: two fit on a 390px phone */
 const IOB_ROOM_MIN_PX = 160;
 
+/** Gap between tiles: `gap: 1.5` of the grids, in px */
+const GRID_GAP_PX = 12;
+
+/** Below this width of the grid (a phone) widgets stand two to a row; see `Category.gridColumns` */
+const PHONE_GRID_MAX_PX = 600;
+
 /**
  * Span of one grid cell. Together with the wrapper element every item is rendered into, this is
  * the ONLY place that decides how much of the grid an item occupies.
@@ -1900,7 +1906,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     // eslint-disable-next-line react/no-unused-class-component-methods
     get gridColumns(): string {
         const minPx = Math.round(135 * (this.state.widgetScale / 100));
-        return `repeat(auto-fill, minmax(${minPx}px, 1fr))`;
+        // On a phone (grid narrower than PHONE_GRID_MAX_PX) exactly two columns: with the 135px
+        // unit a phone of 430-600px got three, so a 2×1 widget filled only two thirds of the
+        // width, squeezed its content and left an empty strip beside it, while the room cards
+        // below stood two to a row. The last term is huge below the threshold and negative above
+        // it, so the column is half the row on a phone and the usual unit everywhere else.
+        const half = `calc(50% - ${GRID_GAP_PX / 2}px)`;
+        const phone = `calc((${PHONE_GRID_MAX_PX}px - 100%) * 1000)`;
+        return `repeat(auto-fill, minmax(max(${minPx}px, min(${half}, ${phone})), 1fr))`;
     }
 
     /**
