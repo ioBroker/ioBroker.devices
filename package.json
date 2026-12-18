@@ -39,7 +39,7 @@
     "@tsconfig/node22": "^22.0.7",
     "@types/node": "^22.20.8",
     "colorette": "^2.0.20",
-    "puppeteer": "^26.0.0",
+    "puppeteer": "^26.1.0",
     "typescript": "~6.0.3"
   },
   "main": "build/main.js",
