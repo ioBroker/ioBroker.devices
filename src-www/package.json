@@ -7,7 +7,7 @@
         "@iobroker/gui-components": "^10.4.15",
         "@iobroker/json-config": "^10.1.27",
         "@iobroker/type-detector": "^6.2.0",
-        "@iobroker/types": "^7.2.5",
+        "@iobroker/types": "^8.0.0",
         "@mui/icons-material": "^9.6.0",
         "@mui/material": "^9.6.0",
         "@sentry/browser": "^11.23.0",
