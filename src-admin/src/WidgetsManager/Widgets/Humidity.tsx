@@ -2,7 +2,12 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { WaterDrop, Thermostat } from '@mui/icons-material';
 
-import WidgetGeneric, { formatFloat, type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import WidgetGeneric, {
+    formatFloat,
+    type TileReading,
+    type WidgetGenericProps,
+    type WidgetGenericState,
+} from './Generic';
 import { hideBaseFields } from '../configUtils';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -108,6 +113,38 @@ export class WidgetHumidity extends WidgetGeneric<WidgetHumidityState> {
         return `${Math.round(this.state.humidity)}%`;
     }
 
+    protected getTileReading(): TileReading {
+        const { humidity } = this.state;
+        return {
+            value: humidity == null ? '—' : String(Math.round(humidity)),
+            unit: humidity == null ? '' : '%',
+            secondary: this.renderTemperatureNote(),
+        };
+    }
+
+    /** The temperature of a combined sensor, as a quiet note next to the humidity */
+    private renderTemperatureNote(): React.JSX.Element | null {
+        const { temperature } = this.state;
+        if (temperature == null) {
+            return null;
+        }
+        return (
+            <Typography
+                variant="caption"
+                sx={{
+                    fontWeight: 500,
+                    color: 'text.secondary',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '2px',
+                }}
+            >
+                <Thermostat sx={{ fontSize: 12 }} />
+                {formatFloat(temperature, 1, this.props.stateContext.isFloatComma)}°
+            </Typography>
+        );
+    }
+
     protected isTileActive(): boolean {
         return this.state.humidity != null;
     }
@@ -136,8 +173,6 @@ export class WidgetHumidity extends WidgetGeneric<WidgetHumidityState> {
             return null;
         }
 
-        const { temperature } = this.state;
-
         return (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <Typography
@@ -151,21 +186,7 @@ export class WidgetHumidity extends WidgetGeneric<WidgetHumidityState> {
                 >
                     {this.formatHumidity()}
                 </Typography>
-                {temperature != null ? (
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            fontWeight: 500,
-                            color: 'text.secondary',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '2px',
-                        }}
-                    >
-                        <Thermostat sx={{ fontSize: 12 }} />
-                        {formatFloat(temperature, 1, this.props.stateContext.isFloatComma)}°
-                    </Typography>
-                ) : null}
+                {this.renderTemperatureNote()}
             </Box>
         );
     }

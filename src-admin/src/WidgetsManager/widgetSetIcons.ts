@@ -63,7 +63,6 @@ async function doLoad(socket: Connection, admin: boolean, language: ioBroker.Lan
         const common = view[id]?.common as
             | (ioBroker.InstanceCommon & { deviceWidgets?: ioBroker.DevicesWidgets })
             | undefined;
-        // @ts-expect-error fixed in js-controller
         const manifestFile = common?.deviceWidgets?.iconsManifest;
         if (!manifestFile) {
             continue;

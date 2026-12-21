@@ -6,6 +6,7 @@ import WidgetGeneric, {
     formatFloat,
     resolveTranslated,
     isNeumorphicTheme,
+    type TileReading,
     type WidgetGenericProps,
     type WidgetGenericState,
 } from './Generic';
@@ -89,10 +90,13 @@ export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
                 // ignore
             }
             infoStates.push({ id: entry.id, role, unit, name, value: null });
-            this.props.stateContext.getState(entry.id, this.onStateChange);
         }
 
         this.setState({ infoStates });
+        // Only now: `onStateChange` updates the entries, so a value that came earlier would be lost
+        for (const entry of this.stateIds) {
+            this.props.stateContext.getState(entry.id, this.onStateChange);
+        }
     }
 
     componentWillUnmount(): void {
@@ -133,6 +137,38 @@ export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
             return val ? 'ON' : 'OFF';
         }
         return unit ? `${val} ${unit}` : String(val);
+    }
+
+    /** Only numbers: a text ("light rain") needs the full width of the status line */
+    protected getTileReading(): TileReading | null {
+        const [first, second] = this.state.infoStates;
+        if (!first || (first.value != null && typeof first.value !== 'number')) {
+            return null;
+        }
+        return {
+            value: this.formatValue(first.value, ''),
+            unit: first.value == null ? '' : first.unit,
+            secondary: second ? this.renderSecondaryNote(second) : null,
+        };
+    }
+
+    /** The second value of the device, as a quiet note next to the first one */
+    private renderSecondaryNote(s: InfoState): React.JSX.Element {
+        return (
+            <Typography
+                variant="caption"
+                sx={{
+                    fontWeight: 500,
+                    color: 'text.secondary',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '2px',
+                }}
+            >
+                {WidgetInfo.getStateIcon(s, 12)}
+                {this.formatValue(s.value, s.unit)}
+            </Typography>
+        );
     }
 
     static getStateIcon(s: InfoState, fontSize: number): React.JSX.Element | null {
@@ -202,7 +238,6 @@ export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
             // Two states: first value big, second smaller with icon
             const s0 = infoStates[0];
             const s1 = infoStates[1];
-            const icon = WidgetInfo.getStateIcon(s1, 12);
             return (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <Typography
@@ -216,19 +251,7 @@ export class WidgetInfo extends WidgetGeneric<WidgetInfoState> {
                     >
                         {this.formatValue(s0.value, s0.unit)}
                     </Typography>
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            fontWeight: 500,
-                            color: 'text.secondary',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '2px',
-                        }}
-                    >
-                        {icon}
-                        {this.formatValue(s1.value, s1.unit)}
-                    </Typography>
+                    {this.renderSecondaryNote(s1)}
                 </Box>
             );
         }

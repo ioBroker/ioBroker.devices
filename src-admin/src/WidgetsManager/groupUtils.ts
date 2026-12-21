@@ -51,6 +51,7 @@ const TYPE_TO_GROUP: Partial<Record<Types, string>> = {
     [Types.illuminance]: 'info',
     [Types.info]: 'info',
     [Types.slider]: 'info',
+    [Types.modeSelect]: 'info',
     [Types.percentage]: 'info',
     [Types.fillLevel]: 'info',
     [Types.location]: 'info',
@@ -155,6 +156,40 @@ export function moveWidgetToGroup(groups: WidgetGroup[], widgetId: string, targe
     }
 
     return result;
+}
+
+/** The parts of a category that name its widgets */
+export interface WidgetLayout<T extends { id: string } = { id: string }> {
+    customWidgets?: T[];
+    widgetOrder?: string[];
+    widgetGroups?: WidgetGroup[];
+}
+
+/**
+ * Take a widget out of everything a category stores about it.
+ *
+ * @param layout What the category stores
+ * @param widgetId The widget to remove
+ * @returns The changed parts only, or null if the category does not know the widget
+ */
+export function removeWidgetFromLayout<T extends { id: string }>(
+    layout: WidgetLayout<T>,
+    widgetId: string,
+): WidgetLayout<T> | null {
+    const { customWidgets, widgetOrder, widgetGroups } = layout;
+    const changed: WidgetLayout<T> = {};
+    if (customWidgets?.some(w => w.id === widgetId)) {
+        changed.customWidgets = customWidgets.filter(w => w.id !== widgetId);
+    }
+    if (widgetOrder?.includes(widgetId)) {
+        changed.widgetOrder = widgetOrder.filter(id => id !== widgetId);
+    }
+    if (widgetGroups?.some(g => g.widgetIds.includes(widgetId))) {
+        changed.widgetGroups = widgetGroups.map(g =>
+            g.widgetIds.includes(widgetId) ? { ...g, widgetIds: g.widgetIds.filter(id => id !== widgetId) } : g,
+        );
+    }
+    return Object.keys(changed).length ? changed : null;
 }
 
 /** Find which group a widget currently belongs to. */

@@ -2649,7 +2649,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             Widget = WidgetTv;
         } else if (type === Types.fillLevel) {
             Widget = WidgetTank;
-        } else if (type === Types.slider || type === Types.percentage) {
+        } else if (type === Types.slider || type === Types.percentage || type === Types.modeSelect) {
+            // With `common.states` the slider is a mode selector, and a `modeSelect` always has them
             Widget = WidgetSlider;
         } else if (
             type === Types.info &&

@@ -40,7 +40,15 @@ import ViewAsSelect from './ViewAsSelect';
 import { CUSTOM_WIDGET_CONFIGS, getConfigDefault } from './CustomWidgetConfigs';
 import { AURA_FONT_FAMILY, getAuraComponents, getAuraTokens } from './auraTheme';
 import { IOBROKER_BRAND_BLUE, IOBROKER_FONT_FAMILY, getIoBrokerComponents, getIoBrokerTokens } from './iobrokerTheme';
-import { autoGroupItems, flattenGroups, moveWidgetToGroup, stripCollapsed, type WidgetGroup } from './groupUtils';
+import {
+    autoGroupItems,
+    flattenGroups,
+    moveWidgetToGroup,
+    removeWidgetFromLayout,
+    stripCollapsed,
+    type WidgetGroup,
+    type WidgetLayout,
+} from './groupUtils';
 import CategoryListDialogs from './CategoryListDialogs';
 import WidgetGeneric, { resolveTranslated } from './Widgets/Generic';
 import { loadPluginComponent, isPluginLoaded } from './pluginLoader';
@@ -1545,46 +1553,58 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
         this.setState({ settingsWidgetId: null });
     };
 
-    /** Remove a widget ID from widgetOrder and widgetGroups of a given category */
-    private removeWidgetFromOrder(categoryId: string, widgetId: string): void {
-        const settings = this.state.categorySettings[categoryId];
-        if (!settings) {
+    /**
+     * Remove a widget from the custom widgets, the order and the groups of the given categories.
+     *
+     * One state update and one write per object: saved one after another, every part would start from
+     * the state before the removal, and the last one would bring the widget back.
+     *
+     * @param categoryIds Categories to clean up
+     * @param widgetId The widget to remove
+     */
+    private removeWidgetFromCategories(categoryIds: string[], widgetId: string): void {
+        const categorySettings = { ...this.state.categorySettings };
+        const changes: Record<string, WidgetLayout<CustomWidgetBase>> = {};
+        for (const categoryId of categoryIds) {
+            const settings = categorySettings[categoryId];
+            const changed = settings && removeWidgetFromLayout(settings, widgetId);
+            if (changed) {
+                changes[categoryId] = changed;
+                categorySettings[categoryId] = { ...settings, ...changed };
+            }
+        }
+        if (!Object.keys(changes).length) {
             return;
         }
-        let changed = false;
-        let { widgetOrder, widgetGroups } = settings;
 
-        if (widgetOrder?.includes(widgetId)) {
-            widgetOrder = widgetOrder.filter(id => id !== widgetId);
-            changed = true;
-        }
-        if (widgetGroups?.length) {
-            const cleaned = widgetGroups.map(g => ({
-                ...g,
-                widgetIds: g.widgetIds.filter(id => id !== widgetId),
-            }));
-            if (widgetGroups.some((g, i) => g.widgetIds.length !== cleaned[i].widgetIds.length)) {
-                widgetGroups = cleaned;
-                changed = true;
-            }
-        }
+        const categories = this.state.categories.map(cat => {
+            const changed = changes[String(cat.id)];
+            return changed ? { ...cat, custom: { ...cat.custom, ...changed } } : cat;
+        });
 
-        if (changed) {
-            if (widgetOrder) {
-                this.onWidgetOrderChange(categoryId, widgetOrder);
+        // The root category and the favorites are stored together in the GUI configuration
+        const { [ROOT_CATEGORY]: root, [FAVORITES_CATEGORY]: favorites, ...others } = changes;
+        if (root || favorites) {
+            const guiConfig: GuiConfig = {
+                ...this.state.guiConfig,
+                root: { ...this.state.guiConfig?.root, ...root },
+            };
+            if (favorites) {
+                guiConfig.favorites = { ...guiConfig.favorites, ...favorites };
             }
-            if (widgetGroups) {
-                this.onWidgetGroupsChange(categoryId, widgetGroups);
-            }
+            this.setState({ categorySettings, categories, guiConfig });
+            void this.saveRootSettings(guiConfig);
+        } else {
+            this.setState({ categorySettings, categories });
+        }
+        for (const [categoryId, changed] of Object.entries(others)) {
+            void this.saveWidgetLayoutToObject(categoryId, changed);
         }
     }
 
     /** Remove a widget ID from order/groups across all categories */
     private removeWidgetFromAllOrders(widgetId: string): void {
-        const id = String(widgetId);
-        for (const categoryId of Object.keys(this.state.categorySettings)) {
-            this.removeWidgetFromOrder(categoryId, id);
-        }
+        this.removeWidgetFromCategories(Object.keys(this.state.categorySettings), widgetId);
     }
 
     /** Delete a widget by setting custom[instanceId] = null on its ioBroker object */
@@ -1743,12 +1763,10 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
             }
             if (catDirty) {
                 // Persist cleaned order/groups
-                if (cs.widgetOrder) {
-                    void this.saveWidgetOrderToObject(catId, cs.widgetOrder);
-                }
-                if (cs.widgetGroups) {
-                    void this.saveWidgetGroupsToObject(catId, stripCollapsed(cs.widgetGroups));
-                }
+                void this.saveWidgetLayoutToObject(catId, {
+                    ...(cs.widgetOrder ? { widgetOrder: cs.widgetOrder } : {}),
+                    ...(cs.widgetGroups ? { widgetGroups: stripCollapsed(cs.widgetGroups) } : {}),
+                });
             }
         }
 
@@ -1973,29 +1991,25 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                 return cat;
             });
             this.setState({ categorySettings, categories });
-            void this.saveWidgetOrderToObject(categoryId, widgetOrder);
+            void this.saveWidgetLayoutToObject(categoryId, { widgetOrder });
         }
     };
 
-    private async saveWidgetOrderToObject(categoryId: string, widgetOrder: string[]): Promise<void> {
+    /** Write the given parts of the layout to `common.custom[instanceId]` of the category, all at once */
+    private async saveWidgetLayoutToObject(categoryId: string, layout: WidgetLayout<CustomWidgetBase>): Promise<void> {
         const instanceId = this.state.selectedInstance;
         try {
             const obj = (await this.props.socket.getObject(categoryId)) as ioBroker.StateObject | null | undefined;
             if (obj) {
-                const common = obj.common || {};
-                common.custom ||= {};
-                common.custom[instanceId] = {
-                    ...common.custom[instanceId],
-                    widgetOrder,
-                };
+                obj.common ||= {} as ioBroker.StateCommon;
+                obj.common.custom ||= {};
+                obj.common.custom[instanceId] = { ...obj.common.custom[instanceId], ...layout };
                 await this.props.socket.setObject(categoryId, obj);
             }
         } catch (err) {
-            console.error('Failed to save widget order:', err);
+            console.error('Failed to save the widgets of the category:', err);
         }
     }
-
-    // --- Widget groups ---
 
     private onWidgetGroupsChange = (categoryId: string, widgetGroups: WidgetGroup[]): void => {
         // Strip the `collapsed` field — it lives in localStorage now, not in the object.
@@ -2030,7 +2044,7 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                 return cat;
             });
             this.setState({ categorySettings, categories });
-            void this.saveWidgetGroupsToObject(categoryId, persistedGroups);
+            void this.saveWidgetLayoutToObject(categoryId, { widgetGroups: persistedGroups });
         }
     };
 
@@ -2266,24 +2280,6 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
         }
     }
 
-    private async saveWidgetGroupsToObject(categoryId: string, widgetGroups: WidgetGroup[] | undefined): Promise<void> {
-        const instanceId = this.state.selectedInstance;
-        try {
-            const obj = (await this.props.socket.getObject(categoryId)) as ioBroker.StateObject | null | undefined;
-            if (obj) {
-                const common = obj.common || {};
-                common.custom ||= {};
-                common.custom[instanceId] = {
-                    ...common.custom[instanceId],
-                    widgetGroups: widgetGroups || null,
-                };
-                await this.props.socket.setObject(categoryId, obj);
-            }
-        } catch (err) {
-            console.error('Failed to save widget groups:', err);
-        }
-    }
-
     // --- Custom widgets ---
 
     private onOpenCustomWidgetDialog = (categoryId: string): void => {
@@ -2450,18 +2446,8 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
     };
 
     private onRemoveCustomWidget = (categoryId: string, widgetId: string): void => {
-        const settings = this.state.categorySettings[categoryId];
-        if (!settings?.customWidgets) {
-            return;
-        }
-        const customWidgets = settings.customWidgets.filter(w => w.id !== widgetId);
-        const categorySettings = {
-            ...this.state.categorySettings,
-            [categoryId]: { ...settings, customWidgets },
-        };
-        this.setState({ categorySettings });
-        this.persistCustomWidgets(categoryId, customWidgets);
-        this.removeWidgetFromOrder(categoryId, widgetId);
+        // a favorite has its place in the order of the favorites too
+        this.removeWidgetFromCategories([categoryId, FAVORITES_CATEGORY], widgetId);
     };
 
     private onToggleCustomWidgetFavorite = (widgetId: string): void => {
@@ -2540,24 +2526,7 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                 return cat;
             });
             this.setState({ categories });
-            void this.saveCustomWidgetsToObject(categoryId, customWidgets);
-        }
-    }
-
-    private async saveCustomWidgetsToObject(categoryId: string, customWidgets: CustomWidgetBase[]): Promise<void> {
-        const instanceId = this.state.selectedInstance;
-        try {
-            const obj = (await this.props.socket.getObject(categoryId)) as ioBroker.StateObject | null | undefined;
-            if (obj) {
-                obj.common.custom ||= {};
-                obj.common.custom[instanceId] = {
-                    ...obj.common.custom[instanceId],
-                    customWidgets,
-                };
-                await this.props.socket.setObject(categoryId, obj);
-            }
-        } catch (err) {
-            console.error('Failed to save custom widgets:', err);
+            void this.saveWidgetLayoutToObject(categoryId, { customWidgets });
         }
     }
 

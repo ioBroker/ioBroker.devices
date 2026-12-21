@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { DarkMode, LightMode, NightsStay, WbTwilight } from '@mui/icons-material';
 
-import WidgetGeneric, { type WidgetGenericProps, type WidgetGenericState } from './Generic';
+import WidgetGeneric, { type TileReading, type WidgetGenericProps, type WidgetGenericState } from './Generic';
 import { hideBaseFields } from '../configUtils';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -78,11 +78,14 @@ export class WidgetIlluminance extends WidgetGeneric<WidgetIlluminanceState> {
         return '#fdd835'; // bright — yellow
     }
 
+    protected getTileReading(): TileReading {
+        const { illuminance } = this.state;
+        return illuminance == null ? { value: '—' } : { value: String(Math.round(illuminance)), unit: 'lx' };
+    }
+
     private formatIlluminance(): string {
-        if (this.state.illuminance == null) {
-            return '—';
-        }
-        return `${Math.round(this.state.illuminance)} lx`;
+        const { value, unit } = this.getTileReading();
+        return unit ? `${value} ${unit}` : value;
     }
 
     protected isTileActive(): boolean {

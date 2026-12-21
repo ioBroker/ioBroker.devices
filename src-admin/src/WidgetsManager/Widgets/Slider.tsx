@@ -24,6 +24,7 @@ import WidgetGeneric, {
 import TouchSafeSlider from './TouchSafeSlider';
 import { TOUCH_ACTION, TouchGestureGuard } from './touchGesture';
 import { ICON_TUNE, ICON_VALVE, ICON_AIR, ICON_SPEED } from './configIcons';
+import { parseCommonStates } from './commonStates';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
 /** Settings for Slider, Dimmer, Volume widgets */
@@ -255,22 +256,9 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                 }
 
                 // Load common.states for mode selector
-                const statesObj = obj.common.states;
-                if (statesObj) {
-                    if (Array.isArray(statesObj)) {
-                        const map: Record<string, string> = {};
-                        statesObj.forEach((label, i) => {
-                            map[String(i)] = String(label);
-                        });
-                        if (Object.keys(map).length > 0) {
-                            this.setState({ statesMap: map });
-                        }
-                    } else if (typeof statesObj === 'object') {
-                        const map = statesObj;
-                        if (Object.keys(map).length > 0) {
-                            this.setState({ statesMap: map });
-                        }
-                    }
+                const statesMap = parseCommonStates(obj.common.states);
+                if (Object.keys(statesMap).length > 0) {
+                    this.setState({ statesMap });
                 }
             }
         } catch {
@@ -834,8 +822,6 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
                     </Box>
                     {this.renderChart()}
                 </ButtonBase>
-
-                {this.renderModeDialog()}
             </Box>
         );
     }
@@ -923,12 +909,7 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
 
     protected renderTileAction(): React.JSX.Element {
         if (this.isModeSelectorMode()) {
-            return (
-                <>
-                    {this.renderModeAction()}
-                    {this.renderModeDialog()}
-                </>
-            );
+            return this.renderModeAction();
         }
 
         const { level } = this.state;
@@ -1244,6 +1225,16 @@ export class WidgetSlider extends WidgetGeneric<WidgetSliderState, SliderWidgetS
             return this.renderValveCompact();
         }
         return this.renderArcCompact();
+    }
+
+    /** The dialog hangs here and not in a layout, as the ioBroker themes draw the tile in a frame of their own */
+    render(): React.JSX.Element {
+        return (
+            <>
+                {super.render()}
+                {this.renderModeDialog()}
+            </>
+        );
     }
 }
 

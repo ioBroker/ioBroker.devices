@@ -138,6 +138,14 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 -->
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Widgets: on a phone the widgets stand two to a row, so a 2×1 widget (weather, clock, map) fills the whole width; before, phones of 430 to 600 px got three columns and a 2×1 widget only two thirds of the width
+* (@GermanBluefox) Sensor widgets: big value beside the symbol in the 1×1 size of the ioBroker themes
+* (@GermanBluefox) Universal widget: decimal comma, decimal places and colour levels for states of type `mixed`
+* (@GermanBluefox) Universal widget: history of the state in the background
+* (@GermanBluefox) Info widget: values of devices with several values are shown at once
+* (@GermanBluefox) Widgets: sorted or grouped widgets can be deleted again
+* (@GermanBluefox) Added the device type `modeSelect`: the tile shows the mode and lets you choose another one
+* (@GermanBluefox) Slider widget: the choice of a mode opens in the ioBroker themes too
+* (@GermanBluefox) Updated packages
 
 ### 4.4.8 (2026-12-13)
 * (@GermanBluefox) Widgets: the web components of adapters that list them in the short form of `@iobroker/web-components` (an object with the manifest path in `manifest`, e.g. trips, flow, echarts) are offered as tiles too; up to now the backend passed only plain paths to the page

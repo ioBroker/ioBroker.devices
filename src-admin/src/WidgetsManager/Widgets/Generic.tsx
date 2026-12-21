@@ -124,6 +124,43 @@ export function formatFloat(value: number, decimals: number, isFloatComma?: bool
     return isFloatComma ? str.replace('.', ',') : str;
 }
 
+/** Reading of a sensor, split so the number can be shown big and its unit small */
+export interface TileReading {
+    /** The formatted number without its unit, `—` while unknown */
+    value: string;
+    /** Unit as declared by the device; empty when there is none */
+    unit?: string;
+    /** Second reading (the humidity of a temperature sensor), a quiet line below the name */
+    secondary?: React.ReactNode;
+}
+
+/**
+ * Font size of the symbol beside a reading. From 160px on it is that of every other tile; on a
+ * narrower tile it gives way, because there the number needs the room.
+ */
+const READING_SYMBOL_SIZE = 'clamp(28px, 45cqi - 32px, max(40px, min(24cqi, 52px)))';
+
+/** Longest number (in em) that stands beside the symbol; a longer one gets the full width below */
+const READING_MAX_EM = 4.2;
+
+/**
+ * Width of a formatted number in em, for the bold even digits of the ioBroker frame. Lets the font
+ * size follow the text in plain CSS, without measuring the rendered tile.
+ */
+function getNumberWidthEm(text: string): number {
+    let width = 0;
+    for (const char of text) {
+        if (char === '.' || char === ',' || char === ' ') {
+            width += 0.3;
+        } else if (char === '-' || char === '°') {
+            width += 0.42;
+        } else {
+            width += 0.59;
+        }
+    }
+    return Math.max(width, 0.59);
+}
+
 export interface IndicatorValues {
     working: boolean | null;
     unreach: boolean | null;
@@ -2200,6 +2237,16 @@ export class WidgetGeneric<
     }
 
     /**
+     * Reading of a sensor for the 1×1 tile of the ioBroker frame. A tile that only measures has no
+     * use for the free space beside its symbol, so the number stands there as big as it fits and
+     * the status line is left out. `null` = the tile keeps {@link renderTileValue} and its status.
+     */
+    // eslint-disable-next-line class-methods-use-this
+    protected getTileReading(): TileReading | null {
+        return null;
+    }
+
+    /**
      * Whether the status line says the same as the big value ("65 %" twice), so the ioBroker frame
      * leaves it out where it shows the value. A widget whose status adds something (the weather
      * next to the temperature) returns false.
@@ -3586,10 +3633,65 @@ export class WidgetGeneric<
     }
 
     /**
+     * Number of {@link getTileReading} beside the symbol, right-aligned, with its unit below. It is
+     * sized to fit and never cut off: "101…" would be read as another value.
+     *
+     * @param reading Reading of the sensor
+     * @param belowBadges Whether to keep clear of the badges in the top right corner of the tile
+     */
+    private renderIobReading(reading: TileReading, belowBadges: boolean): React.JSX.Element {
+        // What the paddings of the tile, the symbol on its plate (1.14 × its font size) and the gap leave
+        const room = `(100cqi - 42px - 1.14 * ${READING_SYMBOL_SIZE})`;
+        const fontSize = `max(11px, min(max(34px, 20cqi), calc(${room} / ${getNumberWidthEm(reading.value).toFixed(2)})))`;
+        return (
+            <Box
+                sx={{
+                    flex: 1,
+                    minWidth: 0,
+                    // As high as the plate, so a number without a unit stands in line with the symbol
+                    minHeight: '1.14em',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    textAlign: 'right',
+                    pt: belowBadges ? '10px' : 0,
+                }}
+            >
+                <Typography
+                    component="div"
+                    sx={{
+                        fontSize,
+                        fontWeight: 700,
+                        lineHeight: 1,
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                        color: this.isTileActive() ? this.getAccentColor() || 'text.primary' : 'text.secondary',
+                        transition: 'color 0.2s ease',
+                    }}
+                >
+                    {reading.value}
+                </Typography>
+                {reading.unit ? (
+                    <Typography
+                        component="div"
+                        noWrap
+                        sx={{ fontSize: 13, fontWeight: 500, lineHeight: 1.2, color: 'text.secondary' }}
+                    >
+                        {reading.unit}
+                    </Typography>
+                ) : null}
+            </Box>
+        );
+    }
+
+    /**
      * Name and status in the type scale of the brand: name 15px, status 13px, one line each.
      * Without the status when the tile shows a big value: it would say the same twice ("65 %").
+     *
+     * @param withStatus Whether to show the status line of the widget
+     * @param note Quiet line below the name instead, e.g. the second reading of a sensor
      */
-    private renderIobText(withStatus: boolean): React.JSX.Element {
+    private renderIobText(withStatus: boolean, note?: React.ReactNode): React.JSX.Element {
         return (
             <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography
@@ -3621,6 +3723,11 @@ export class WidgetGeneric<
                         {this.renderTileStatus()}
                     </Box>
                 ) : null}
+                {note ? (
+                    <Box sx={{ '& .MuiTypography-root': { fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden' } }}>
+                        {note}
+                    </Box>
+                ) : null}
                 {this.renderMinMax()}
             </Box>
         );
@@ -3649,7 +3756,8 @@ export class WidgetGeneric<
 
     /**
      * 1×1 in the ioBroker frame: the symbol on its plate top left, the badges top right; at the
-     * bottom the big value (if any), the name and the status.
+     * bottom the big value (if any), the name and the status. A sensor shows its reading beside the
+     * symbol instead (see {@link getTileReading}).
      */
     renderIobCompact(): React.JSX.Element {
         const isActive = this.isTileActive();
@@ -3657,7 +3765,9 @@ export class WidgetGeneric<
         const chartAction = this.hasChartAction();
         const gesture = this.getIobTileGesture();
         const clickable = !gesture && (this.tileClickable() || chartAction);
-        const value = this.renderIobValue('left');
+        const sensor = this.getTileReading();
+        const reading = sensor && getNumberWidthEm(sensor.value) <= READING_MAX_EM ? sensor : null;
+        const value = reading ? null : this.renderIobValue('left');
 
         return (
             <Box
@@ -3701,16 +3811,19 @@ export class WidgetGeneric<
                             // Positioned, so it stays above the fill of `renderTileFill`
                             position: 'relative',
                             display: 'flex',
-                            fontSize: 'clamp(40px, 24cqi, 52px)',
+                            alignItems: 'flex-start',
+                            gap: '10px',
+                            fontSize: reading ? READING_SYMBOL_SIZE : 'clamp(40px, 24cqi, 52px)',
                             '& .MuiSvgIcon-root': { fontSize: 'inherit !important' },
                             '& img': { width: '1em !important', height: '1em !important' },
                         }}
                     >
                         {this.renderTileIconPlate()}
+                        {reading ? this.renderIobReading(reading, !!indicators) : null}
                     </Box>
                     <Box sx={{ position: 'relative', zIndex: 1 }}>
                         {value}
-                        {this.renderIobText(!value || !this.statusRepeatsValue())}
+                        {this.renderIobText(!reading && (!value || !this.statusRepeatsValue()), reading?.secondary)}
                     </Box>
                     {this.renderChart()}
                 </ButtonBase>

@@ -4,6 +4,7 @@ import { Box, Typography } from '@mui/material';
 import WidgetGeneric, {
     formatFloat,
     toNumberOrNull,
+    type TileReading,
     type WidgetGenericProps,
     type WidgetGenericState,
 } from './Generic';
@@ -84,13 +85,17 @@ export abstract class WidgetSingleValueSensorBase<
     /** Icon reflecting the reading — subclass decides colour/shape, base decides layout. */
     protected abstract renderValueIcon(value: number | null): React.JSX.Element;
 
-    protected formatValue(): string {
+    protected getTileReading(): TileReading {
         const { value, unit } = this.state;
         if (value == null) {
-            return '—';
+            return { value: '—' };
         }
-        const str = formatFloat(value, this.getDecimals(), this.props.stateContext.isFloatComma);
-        return unit ? `${str} ${unit}` : str;
+        return { value: formatFloat(value, this.getDecimals(), this.props.stateContext.isFloatComma), unit };
+    }
+
+    protected formatValue(): string {
+        const { value, unit } = this.getTileReading();
+        return unit ? `${value} ${unit}` : value;
     }
 
     protected renderTileIcon(): React.JSX.Element {

@@ -101,6 +101,10 @@ interface WidgetUniversalState extends WidgetGenericState {
 }
 
 export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetUniversalSettings> {
+    /** Hides a setting that only makes sense for numbers; `mixed` states may deliver numbers too */
+    private static readonly HIDDEN_IF_NOT_NUMERIC =
+        '!data.stateId || !["number", "mixed"].includes((await getObject(data.stateId))?.common?.type)';
+
     static getConfigSchema(): ConfigItemPanel {
         return {
             type: 'panel',
@@ -114,7 +118,7 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                     default: 1,
                     min: 0,
                     max: 5,
-                    hidden: '!data.stateId || (await getObject(data.stateId))?.common?.type !== "number"',
+                    hidden: WidgetUniversal.HIDDEN_IF_NOT_NUMERIC,
                 },
                 widgetIcon: { type: 'component', subType: 'iconSelect', label: 'wm_Icon', sm: 6 },
                 widgetIconActive: { type: 'component', subType: 'iconSelect', label: 'wm_Active icon', sm: 6 },
@@ -191,7 +195,23 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                     type: 'component',
                     subType: 'colorLevels',
                     label: 'wm_Color levels',
-                    hidden: '!data.stateId || (await getObject(data.stateId))?.common?.type !== "number"',
+                    hidden: WidgetUniversal.HIDDEN_IF_NOT_NUMERIC,
+                },
+                // History of the state in the background of the tile (only if the state is recorded)
+                chartHours: {
+                    newLine: true,
+                    type: 'select',
+                    label: 'wm_Chart',
+                    options: [
+                        { value: 0, label: 'wm_Off' },
+                        { value: 1, label: '1h' },
+                        { value: 3, label: '3h' },
+                        { value: 6, label: '6h' },
+                        { value: 12, label: '12h' },
+                        { value: 24, label: '24h' },
+                    ],
+                    default: 12,
+                    hidden: WidgetUniversal.HIDDEN_IF_NOT_NUMERIC,
                 },
                 quickChart: {
                     newLine: true,
@@ -389,6 +409,7 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
     }
 
     componentDidUpdate(prev: WidgetGenericProps<WidgetUniversalSettings>): void {
+        super.componentDidUpdate(prev);
         if (prev.settings !== this.props.settings) {
             this.resolved = WidgetUniversal.buildSettings(this.props.settings);
         }
@@ -404,6 +425,9 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
             this.unsubscribe();
             this.objectCache.clear();
             this.subscribe();
+        } else if (prev.settings.color !== this.props.settings.color) {
+            // the colour of the chart is taken when the history is loaded
+            this.startChartRefresh();
         }
         if (
             prev.settings.quickChart !== this.props.settings.quickChart ||
@@ -587,6 +611,20 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
         return obj;
     }
 
+    /**
+     * The primary state feeds the chart in the background of the tile, if it is recorded. Only once
+     * its object is loaded, because a chart is drawn for numbers only.
+     */
+    protected getHistoryIds(): { id: string; color: string }[] {
+        const { stateId, color } = this.props.settings;
+        const type = stateId ? this.objectCache.get(stateId)?.common?.type : undefined;
+        return stateId && (type === 'number' || type === 'mixed') ? [{ id: stateId, color: color || '#2196f3' }] : [];
+    }
+
+    protected getChartUnit(): string | undefined {
+        return this.state.unit || undefined;
+    }
+
     private subscribe(): void {
         const ctx = this.props.stateContext;
         if (!ctx) {
@@ -647,8 +685,12 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                 // Subscribe only after we attempted to resolve the type (guard against a fast unmount)
                 if (this.primaryHandler) {
                     ctx.getState(stateId, this.primaryHandler);
+                    this.startChartRefresh();
                 }
             })();
+        } else {
+            // removes the chart of the previous state
+            this.startChartRefresh();
         }
 
         // Secondary value
@@ -841,7 +883,8 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
         if (this.primaryCommonType === 'boolean') {
             return val === true || val === 'true' || val === 1 || val === '1' || val === 'ON' || val === 'AN';
         }
-        if (this.primaryCommonType === 'number') {
+        // A `mixed` state says nothing about its values, so a number is recognised by the value itself
+        if (this.primaryCommonType === 'number' || (this.primaryCommonType === 'mixed' && typeof val === 'number')) {
             return val != null ? Number(val) : null;
         }
         return (val ?? '').toString();
@@ -1131,6 +1174,7 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                         cursor: clickable ? 'pointer' : 'default',
                     })}
                 >
+                    {this.renderChart()}
                     {this.renderQuickChart()}
                     {indicators}
 
@@ -1207,6 +1251,8 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                         <>
                             <Box
                                 sx={{
+                                    // Positioned, so it stays above the chart
+                                    position: 'relative',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -1262,6 +1308,7 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                             {this.props.settings.name ? (
                                 <Typography
                                     sx={{
+                                        position: 'relative',
                                         fontSize: nameFontSize,
                                         fontWeight: 500,
                                         color: 'text.secondary',
@@ -1281,6 +1328,7 @@ export class WidgetUniversal extends WidgetGeneric<WidgetUniversalState, WidgetU
                     ) : (
                         <Box
                             sx={{
+                                position: 'relative',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',

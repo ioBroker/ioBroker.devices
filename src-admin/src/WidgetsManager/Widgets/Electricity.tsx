@@ -6,6 +6,7 @@ import { I18n } from '@iobroker/gui-components';
 import WidgetGeneric, {
     formatFloat,
     toNumberOrNull,
+    type TileReading,
     type WidgetGenericProps,
     type WidgetGenericState,
 } from './Generic';
@@ -151,11 +152,18 @@ export class WidgetElectricity extends WidgetGeneric<WidgetElectricityState> {
         return !!this.primaryName && this.state.values[this.primaryName] != null;
     }
 
-    /** Format one reading's current value at the scale the device declared, never inventing a unit. */
-    private formatReading(name: ReadingName): string {
+    protected getTileReading(): TileReading | null {
+        if (!this.primaryName) {
+            return null;
+        }
+        return { ...this.splitReading(this.primaryName), secondary: this.renderSecondaryNote() };
+    }
+
+    /** One reading's current value at the scale the device declared, never inventing a unit. */
+    private splitReading(name: ReadingName): { value: string; unit: string } {
         const value = this.state.values[name];
         if (value == null) {
-            return '—';
+            return { value: '—', unit: '' };
         }
         const unit = this.readingMeta[name]?.unit || '';
         // Shown at the scale the device declared, never converted: the same reading appears again as
@@ -163,8 +171,34 @@ export class WidgetElectricity extends WidgetGeneric<WidgetElectricityState> {
         // ways reads as two measurements.
         const abs = Math.abs(value);
         const decimals = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
-        const str = formatFloat(value, decimals, this.props.stateContext.isFloatComma);
-        return unit ? `${str} ${unit}` : str;
+        return { value: formatFloat(value, decimals, this.props.stateContext.isFloatComma), unit };
+    }
+
+    private formatReading(name: ReadingName): string {
+        const { value, unit } = this.splitReading(name);
+        return unit ? `${value} ${unit}` : value;
+    }
+
+    /** The second reading of the device, as a quiet note next to the first one */
+    private renderSecondaryNote(): React.JSX.Element | null {
+        if (!this.secondaryName) {
+            return null;
+        }
+        return (
+            <Typography
+                variant="caption"
+                sx={{
+                    fontWeight: 500,
+                    color: 'text.secondary',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '2px',
+                }}
+            >
+                {this.renderReadingIcon(this.secondaryName, 12)}
+                {this.formatReading(this.secondaryName)}
+            </Typography>
+        );
     }
 
     private renderReadingIcon(name: ReadingName, fontSize: number): React.JSX.Element | null {
@@ -218,21 +252,7 @@ export class WidgetElectricity extends WidgetGeneric<WidgetElectricityState> {
                 >
                     {this.formatReading(this.primaryName)}
                 </Typography>
-                {this.secondaryName ? (
-                    <Typography
-                        variant="caption"
-                        sx={{
-                            fontWeight: 500,
-                            color: 'text.secondary',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '2px',
-                        }}
-                    >
-                        {this.renderReadingIcon(this.secondaryName, 12)}
-                        {this.formatReading(this.secondaryName)}
-                    </Typography>
-                ) : null}
+                {this.renderSecondaryNote()}
             </Box>
         );
     }

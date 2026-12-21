@@ -69,6 +69,7 @@ const TYPE_OPTIONS: Record<Types, Record<ApplicationType, boolean>> = {
     [Types.pressure]: { alexa: false, alisa: false, google: false, material: false },
     [Types.pump]: { alexa: false, alisa: false, google: false, material: false },
     [Types.tv]: { alexa: false, alisa: false, google: false, material: false },
+    [Types.modeSelect]: { alexa: false, alisa: false, google: false, material: false },
 };
 
 export const ICONS_TYPE: Record<ApplicationType, React.JSX.Element> = {
