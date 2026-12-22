@@ -123,6 +123,7 @@ import type StateContext from './StateContext';
 import type { CategorySettings, StatusCandidate, StatusCandidates } from './CategorySettingsDialog';
 import { normalizeColor } from './Utils';
 import { AclContext } from './AclContext';
+import { TilePage } from './tilePage';
 import { CUSTOM_WIDGET_CONFIGS, getConfigDefault } from './CustomWidgetConfigs';
 import { getFullWidthRows } from './configUtils';
 import {
@@ -193,6 +194,8 @@ interface CategoryProps {
     onOpenWidgetDialog?: (dialogId: string) => void;
     /** Callback to clear the widget dialog from the hash */
     onCloseWidgetDialog?: () => void;
+    /** Show nothing but this custom widget, on a page of so many grid columns; see `tilePage.tsx` */
+    tile?: { widget: string; columns: number };
 }
 
 /** Official value.window: 0 = CLOSED, 1 = TILTED, 2 = OPEN */
@@ -2799,7 +2802,6 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         };
     }
 
-    // eslint-disable-next-line react/no-unused-class-component-methods
     renderCustomWidget(def: CustomWidgetBase): React.JSX.Element | null {
         const ownerCategoryId = this.findCustomWidgetCategory(def.id);
         // WidgetGenericProps-compatible callback (accepts widget id)
@@ -3969,7 +3971,28 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         );
     }
 
+    /** The page of a single custom widget, for an app that draws everything else itself */
+    private renderTilePage(tile: { widget: string; columns: number }): React.JSX.Element {
+        const categoryId = String(this.props.category.id);
+        const def = this.props.categorySettings[categoryId]?.customWidgets?.find(w => w.id === tile.widget);
+        const allowed = def && this.context.widgetLevel(def.acl, categoryId) !== 'hidden';
+        return (
+            <TilePage columns={tile.columns}>
+                {allowed ? (
+                    <GridCell
+                        gridSpan={getGridColumn({ type: 'custom', id: def.id, data: def }, this.props.widgetSettings)}
+                    >
+                        {this.renderCustomWidget(def)}
+                    </GridCell>
+                ) : null}
+            </TilePage>
+        );
+    }
+
     render(): React.JSX.Element {
+        if (this.props.tile) {
+            return this.renderTilePage(this.props.tile);
+        }
         const parentCategory = this.props.category.parent
             ? this.props.categories.find(c => String(c.id) === String(this.props.category.parent))
             : undefined;

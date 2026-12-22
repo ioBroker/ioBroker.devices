@@ -136,6 +136,9 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Added `tile.html`: shows a single widget for the mobile apps
+
 ### 4.4.9 (2026-12-21)
 * (@GermanBluefox) Widgets: on a phone the widgets stand two to a row, so a 2×1 widget (weather, clock, map) fills the whole width; before, phones of 430 to 600 px got three columns and a 2×1 widget only two thirds of the width
 * (@GermanBluefox) Sensor widgets: big value beside the symbol in the 1×1 size of the ioBroker themes

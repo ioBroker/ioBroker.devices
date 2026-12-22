@@ -53,6 +53,8 @@ import CategoryListDialogs from './CategoryListDialogs';
 import WidgetGeneric, { resolveTranslated } from './Widgets/Generic';
 import { loadPluginComponent, isPluginLoaded } from './pluginLoader';
 import { getLoadedWebComponent, getTileSize, loadDeviceWebComponents } from './webComponents';
+import { TilePage } from './tilePage';
+import { notifyTileApp, type TileRequest } from './tileRequest';
 import PluginServices from './PluginServices';
 import { findWidgetCategory } from './serviceWidgets';
 import type {
@@ -141,6 +143,8 @@ interface CategoryListProps extends CommunicationProps {
     rootSettingsStateId?: string | boolean;
     /** Callback to go back to a device list (shown in the header when in admin split-screen narrow mode) */
     onBackToDevices?: () => void;
+    /** Show only this custom widget (`tile.html`), without the room around it */
+    tile?: TileRequest;
 }
 
 interface CategoryListState extends CommunicationState {
@@ -859,6 +863,10 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
     }
 
     private updateHash(category?: CategoryInfo, dialogId?: string | null): void {
+        // The hash of the tile page is the request of the app, and the last room of the GUI is none of its business
+        if (this.props.tile) {
+            return;
+        }
         const path = this.buildHashPath(category);
         let newHash = path ? `#${path}` : '#root';
         if (dialogId) {
@@ -914,7 +922,7 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
     };
 
     private onHashChange = (): void => {
-        if (!this.state.categories.length) {
+        if (!this.state.categories.length || this.props.tile) {
             return;
         }
         const { path, dialogId } = CategoryList.parseHash(window.location.hash);
@@ -1206,7 +1214,10 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                         }
                     }
 
-                    if (hasHash) {
+                    if (this.props.tile) {
+                        const categoryId = this.props.tile.category;
+                        currentCategory = result.categories.find(c => String(c.id) === categoryId);
+                    } else if (hasHash) {
                         const parsed = CategoryList.parseHash(hash);
                         openDialogId = parsed.dialogId;
                         const hashForResolve = parsed.path ? `#${parsed.path}` : '';
@@ -1217,7 +1228,7 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                         );
                     }
 
-                    if (!currentCategory && !this.props.admin) {
+                    if (!currentCategory && !this.props.admin && !this.props.tile) {
                         const defaultCatId = this.guiConfigCache?.root?.defaultCategory;
                         // Only fall back to default category (favorites) when there is no hash at all
                         if (!hasHash && defaultCatId) {
@@ -2622,7 +2633,18 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
     }
 
     render(): React.JSX.Element {
-        if (this.state.alive === false) {
+        // The app around the tile page has its own words for it, and a widget once drawn stays
+        if (this.props.tile && !this.state.categories.length && (this.state.alive === false || this.state.loadError)) {
+            return (
+                <TilePage
+                    key="nothing"
+                    columns={1}
+                >
+                    {null}
+                </TilePage>
+            );
+        }
+        if (this.state.alive === false && !this.props.tile) {
             return CategoryList.renderNotice(
                 I18n.t('wm_Instance not active'),
                 <IconConnectionState
@@ -2742,7 +2764,8 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                                 width: '100%',
                                 height: '100%',
                                 color: theme.palette.text.primary,
-                                backgroundColor: theme.palette.background.default,
+                                // The app draws the page behind a tile
+                                backgroundColor: this.props.tile ? 'transparent' : theme.palette.background.default,
                                 // Repaint paper-backed surfaces (Cards, Menus inline, etc.) so widget
                                 // backgrounds that use `background.paper` don't leak the outer dark
                                 // shade through. Limited to children of this container, so dialogs
@@ -2767,7 +2790,12 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                                 categories={categories}
                                 widgets={widgets}
                                 stateContext={this.stateContext}
+                                tile={this.props.tile}
                                 onNavigate={(category: CategoryInfo) => {
+                                    if (this.props.tile) {
+                                        notifyTileApp({ type: 'navigate', category: String(category.id) });
+                                        return;
+                                    }
                                     this.setState({ currentCategory: category });
                                     this.updateHash(category);
                                 }}
@@ -2859,16 +2887,19 @@ export class CategoryList extends Communication<CategoryListProps, CategoryListS
                                 stateContext={this.stateContext}
                             />
                             {/* next to the category, not in it: the services live while another one is shown */}
-                            <PluginServices
-                                adapterWidgets={this.state.adapterWidgets}
-                                categorySettings={this.state.categorySettings}
-                                virtualCategories={VIRTUAL_CATEGORIES}
-                                acl={acl}
-                                stateContext={this.stateContext}
-                                editMode={editing}
-                                admin={this.props.admin}
-                                onShowWidget={this.onShowServiceWidget}
-                            />
+                            {/* not on the tile page: a room of ten tiles would start them ten times */}
+                            {this.props.tile ? null : (
+                                <PluginServices
+                                    adapterWidgets={this.state.adapterWidgets}
+                                    categorySettings={this.state.categorySettings}
+                                    virtualCategories={VIRTUAL_CATEGORIES}
+                                    acl={acl}
+                                    stateContext={this.stateContext}
+                                    editMode={editing}
+                                    admin={this.props.admin}
+                                    onShowWidget={this.onShowServiceWidget}
+                                />
+                            )}
                         </Box>
                     </ThemeProvider>
                 </AclContext.Provider>

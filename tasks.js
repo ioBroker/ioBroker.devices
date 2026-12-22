@@ -69,6 +69,9 @@ async function copyAllFilesWww() {
 
     await patchHtmlFile(`${__dirname}/src-www/build/index.html`);
     copyFileSync(`${__dirname}/src-www/build/index.html`, `${__dirname}/www/index.html`);
+    // The same page with a single widget on it, see src-admin/src/WidgetsManager/tileRequest.ts. An own name, so
+    // that an app can tell by the 404 that the installed version does not have it yet
+    copyFileSync(`${__dirname}/src-www/build/index.html`, `${__dirname}/www/tile.html`);
     if (existsSync(`${__dirname}/www/vendor/socket.io.js`)) {
         unlinkSync(`${__dirname}/www/vendor/socket.io.js`);
     }

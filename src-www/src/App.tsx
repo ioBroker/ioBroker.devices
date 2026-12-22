@@ -1,6 +1,7 @@
 import React from 'react';
 import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import GlobalStyles from '@mui/material/GlobalStyles';
 
 import {
     Connection,
@@ -11,7 +12,7 @@ import {
     extendDeviceTypeTranslation,
 } from '@iobroker/gui-components';
 
-import { CategoryList } from '../../src-admin/src/WidgetsManager';
+import { CategoryList, notifyTileApp, parseTileRequest } from '../../src-admin/src/WidgetsManager';
 
 import enLang from '../../src-admin/src/i18n/en.json';
 import deLang from '../../src-admin/src/i18n/de.json';
@@ -25,11 +26,15 @@ import plLang from '../../src-admin/src/i18n/pl.json';
 import ukLang from '../../src-admin/src/i18n/uk.json';
 import zhCnLang from '../../src-admin/src/i18n/zh-cn.json';
 
+// `tile.html` is this page with a single widget on it, for an app that draws the rest itself
+const isTilePage = /\/tile\.html$/.test(window.location.pathname);
+const tile = isTilePage ? parseTileRequest(window.location.hash) : null;
+
 // Android WebView does not support `prefers-color-scheme: dark` media query,
 // so the theme is always detected as "light". Allow overriding via URL parameter:
 // e.g. ?theme=dark or ?theme=light
 // This must run before GenericApp constructor calls createTheme().
-const urlTheme = new URLSearchParams(window.location.search).get('theme');
+const urlTheme = tile?.theme || new URLSearchParams(window.location.search).get('theme');
 if (urlTheme && ['dark', 'light'].includes(urlTheme)) {
     window.localStorage.setItem('App.themeName', urlTheme);
 }
@@ -68,6 +73,10 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
         extendDeviceTypeTranslation();
 
+        if (isTilePage && !tile) {
+            notifyTileApp({ type: 'error', message: 'no widget in the hash' });
+        }
+
         const theme = this.createTheme();
         this.state = {
             ...this.state,
@@ -83,7 +92,42 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         this.setState({ systemConfig });
     }
 
+    /** The app shows its own frame around the tile page and its own sign while it loads */
+    private renderTilePage(): React.JSX.Element {
+        const { systemConfig } = this.state;
+        if (!systemConfig || !tile) {
+            return <></>;
+        }
+        return (
+            <StyledEngineProvider injectFirst>
+                <ThemeProvider theme={this.state.theme}>
+                    <CssBaseline />
+                    <GlobalStyles
+                        styles={{
+                            'html, body': { background: 'transparent !important', overflow: 'hidden', margin: 0 },
+                        }}
+                    />
+                    <CategoryList
+                        socket={this.socket}
+                        selectedInstance={tile.instance}
+                        themeName={this.state.themeName}
+                        themeType={this.state.themeType}
+                        theme={this.state.theme}
+                        isFloatComma={systemConfig.common.isFloatComma}
+                        dateFormat={systemConfig.common.dateFormat}
+                        communicationStateId
+                        admin={false}
+                        tile={tile}
+                    />
+                </ThemeProvider>
+            </StyledEngineProvider>
+        );
+    }
+
     render(): React.JSX.Element {
+        if (isTilePage) {
+            return this.renderTilePage();
+        }
         if (!this.state.systemConfig) {
             return (
                 <StyledEngineProvider injectFirst>
