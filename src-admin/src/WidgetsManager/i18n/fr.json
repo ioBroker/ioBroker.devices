@@ -95,6 +95,8 @@
     "wm_Default": "Par défaut",
     "wm_Default category": "Catégorie par défaut",
     "wm_Delete": "Supprimer",
+    "wm_The settings of the tile will be deleted": "Les paramètres de la tuile seront supprimés.",
+    "wm_The tile and its settings will be deleted": "La tuile et ses paramètres seront supprimés.",
     "wm_Device type": "Type d'appareil",
     "wm_Digital": "Numérique",
     "wm_Digits after comma": "Nombre de décimales",

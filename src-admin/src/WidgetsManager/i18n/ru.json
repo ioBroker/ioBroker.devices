@@ -95,6 +95,8 @@
     "wm_Default": "По умолчанию",
     "wm_Default category": "Категория по умолчанию",
     "wm_Delete": "Удалить",
+    "wm_The settings of the tile will be deleted": "Настройки плитки будут удалены.",
+    "wm_The tile and its settings will be deleted": "Плитка и её настройки будут удалены.",
     "wm_Device type": "Тип устройства",
     "wm_Digital": "Цифровые",
     "wm_Digits after comma": "Знаков после запятой",

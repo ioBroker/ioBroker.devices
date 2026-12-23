@@ -95,6 +95,8 @@
     "wm_Default": "Predefinito",
     "wm_Default category": "Categoria predefinita",
     "wm_Delete": "Elimina",
+    "wm_The settings of the tile will be deleted": "Le impostazioni del riquadro verranno eliminate.",
+    "wm_The tile and its settings will be deleted": "Il riquadro e le sue impostazioni verranno eliminati.",
     "wm_Device type": "Tipo dispositivo",
     "wm_Digital": "Digitale",
     "wm_Digits after comma": "Cifre decimali",

@@ -95,6 +95,8 @@
     "wm_Default": "Standaard",
     "wm_Default category": "Standaardcategorie",
     "wm_Delete": "Verwijderen",
+    "wm_The settings of the tile will be deleted": "De instellingen van de tegel worden verwijderd.",
+    "wm_The tile and its settings will be deleted": "De tegel en zijn instellingen worden verwijderd.",
     "wm_Device type": "Apparaattype",
     "wm_Digital": "Digitaal",
     "wm_Digits after comma": "Decimale plaatsen",
