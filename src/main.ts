@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import DevicesWidgetsManagement from './lib/WidgetsManagement';
 import DevicesDeviceManagement from './lib/DeviceManagement';
+import { ConfigError, FallbackSensors, type SaveRequest } from './lib/fallbackSensors';
 
 export default class DevicesAdapter extends Adapter {
     private widgetsManagement: DevicesWidgetsManagement | null = null;
     private deviceManagement: DevicesDeviceManagement | null = null;
+    private fallbackSensors: FallbackSensors | null = null;
     public language: ioBroker.Languages = 'en';
 
     public constructor(options: Partial<AdapterOptions> = {}) {
@@ -14,11 +16,70 @@ export default class DevicesAdapter extends Adapter {
             name: 'devices',
             objectChange: (id: string, obj: ioBroker.Object | null | undefined): void => {
                 this.widgetsManagement?.objectChange(id, obj);
+                this.fallbackSensors?.onObjectChange(id, obj);
             },
+            stateChange: (id: string, state: ioBroker.State | null | undefined): void =>
+                this.fallbackSensors?.onStateChange(id, state),
+            message: (obj: ioBroker.Message): void => this.onFallbackMessage(obj),
             ready: () => this.main(),
             unload: cb => this.unload(cb),
             install: () => this.onInstall(),
         });
+    }
+
+    private createFallbackSensors(): FallbackSensors {
+        const as = (user?: string): { user?: ioBroker.ObjectIDs.User } =>
+            user ? { user: user as ioBroker.ObjectIDs.User } : {};
+        return new FallbackSensors({
+            namespace: this.namespace,
+            log: this.log,
+            now: () => Date.now(),
+            setTimeout: (callback, ms) => this.setTimeout(callback, ms),
+            clearTimeout: timer => this.clearTimeout(timer as ioBroker.Timeout),
+            getObject: (id, user) => this.getForeignObjectAsync(id, as(user)),
+            getState: (id, user) => this.getForeignStateAsync(id, as(user)),
+            listChannels: () => this.getForeignObjectsAsync(`${this.namespace}.fallback.*`, 'channel'),
+            setObject: (id, obj) => this.setForeignObjectAsync(id, obj),
+            delObject: id => this.delForeignObjectAsync(id, { recursive: true }),
+            setState: (id, state) => this.setForeignStateAsync(id, state),
+            subscribe: id => this.subscribeForeignStatesAsync(id),
+            unsubscribe: id => this.unsubscribeForeignStatesAsync(id),
+            mayWriteObjects: async user => {
+                const rights = await this.calculatePermissionsAsync(user, {
+                    save: { type: 'object', operation: 'write' },
+                });
+                return !!rights.object?.write;
+            },
+        });
+    }
+
+    /**
+     * The commands of the sensors with fallback sources and of the system health. `dm:*` is answered by the widgets
+     * manager and the device manager, which listen on their own.
+     *
+     * @param obj the message
+     */
+    private onFallbackMessage(obj: ioBroker.Message): void {
+        const answer = (promise: Promise<unknown>): void => {
+            void promise
+                .catch((e: unknown) =>
+                    e instanceof ConfigError ? { error: e.code, id: e.id } : { error: 'failed', text: String(e) },
+                )
+                .then(result => obj.callback && this.sendTo(obj.from, obj.command, result, obj.callback));
+        };
+        const sensors = this.fallbackSensors;
+        if (!sensors) {
+            return;
+        }
+        const user = (obj as { user?: string }).user;
+        if (obj.command === 'fallback:save') {
+            answer(sensors.save(obj.message as SaveRequest, user).then(id => ({ id })));
+        } else if (obj.command === 'fallback:delete') {
+            const { id } = (obj.message || {}) as { id: string };
+            answer(sensors.delete(id, user).then(() => ({ id })));
+        } else if (obj.command === 'getHealth') {
+            answer(Promise.resolve(sensors.health()));
+        }
     }
 
     private async onInstall(noTerminate?: boolean): Promise<void> {
@@ -243,6 +304,7 @@ export default class DevicesAdapter extends Adapter {
         // `DeviceManagement` has no teardown of its own — it only listens on the adapter's
         // message event, which goes away with the adapter.
         this.widgetsManagement?.destroy();
+        this.fallbackSensors?.close();
         cb?.();
     }
 
@@ -258,6 +320,11 @@ export default class DevicesAdapter extends Adapter {
         // Migrates `common.mode` of pre-existing instances and repairs their missing monitoring
         // objects (see #603), so the admin does not show us red.
         await this.onInstall(true);
+
+        this.fallbackSensors = this.createFallbackSensors();
+        await this.fallbackSensors
+            .start()
+            .catch((e: unknown) => this.log.error(`Cannot start the sensors with fallback: ${e as Error}`));
 
         // Upload one picture to devices.0, so it will be available in the File selector
         try {

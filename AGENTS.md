@@ -56,6 +56,7 @@ Full `npm test` requires network access to ioBroker servers — use `test/packag
 | Path                                         | Purpose                                                                                |
 |----------------------------------------------|----------------------------------------------------------------------------------------|
 | `src/lib/WidgetsManagement.ts`                | Backend: device detection, control building (switches/sliders/buttons per device type) |
+| `src/lib/fallbackSensors.ts` | Sensors with fallback sources (`devices.0.fallback.<name>`, messages `fallback:save`/`fallback:delete`): objects, rights, subscriptions, states; the choice of the source is pure logic in `fallbackSelector.ts`, the findings for the system health in `fallbackHealth.ts`; dialog: `src-admin/src/Dialogs/DialogFallbackSensors.tsx` |
 | `src-admin/src/Tabs/ListDevices.tsx`         | Main UI: device list, drag-drop, toolbar, all CRUD operations                          |
 | `src-admin/src/Dialogs/DialogNewDevice.tsx`  | New device wizard with type selection and state mapping                                |
 | `src-admin/src/Dialogs/DialogEditDevice.tsx` | Edit existing device properties and state mappings                                     |

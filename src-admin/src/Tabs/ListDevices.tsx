@@ -59,6 +59,7 @@ import {
     FileCopy as CopyIcon,
     CreateNewFolder as CreateNewFolderIcon,
     PlayArrow,
+    SensorsOutlined as SensorsIcon,
     VerticalSplit as VerticalSplitIcon,
     type SvgIconComponent,
 } from '@mui/icons-material';
@@ -119,6 +120,7 @@ import DragWrapper from '../Components/DragWrapper';
 import TypeIcon from '../Components/TypeIcon';
 import DropWrapper from '../Components/DropWrapper';
 import DialogImporter from '../Dialogs/DialogImporter';
+import DialogFallbackSensors from '../Dialogs/DialogFallbackSensors';
 import { type DialogEditPropertiesState } from '../Dialogs/DialogEditProperties';
 import WidgetsManager from '../Components/WidgetsManager';
 
@@ -816,6 +818,7 @@ interface ListDevicesState {
     iotInstance: string;
     iotNoCommon: boolean;
     showImporterDialog: ListItem | null;
+    showFallbackSensors: boolean;
     showEditFolder?: ioBroker.Object;
     newFolder: boolean;
     onlyAliases: boolean;
@@ -988,6 +991,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             iotInstance: '',
             iotNoCommon: false,
             showImporterDialog: null,
+            showFallbackSensors: false,
             newFolder: false,
             onlyAliases: false,
             updating: [],
@@ -4116,6 +4120,14 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         </IconButton>
                     </Tooltip>
                     <Tooltip
+                        title={I18n.t('fallback_title')}
+                        slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    >
+                        <IconButton onClick={() => this.setState({ showFallbackSensors: true })}>
+                            <SensorsIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip
                         title={I18n.t(
                             this.state.splitScreen === 'off'
                                 ? 'Toggle split screen'
@@ -4223,6 +4235,14 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 {this.renderAddDialog()}
                 {this.renderEditEnumDialog()}
                 {this.renderImporterDialog()}
+                {this.state.showFallbackSensors ? (
+                    <DialogFallbackSensors
+                        socket={this.props.socket}
+                        theme={this.props.theme}
+                        instance={`${this.props.adapterName}.${this.props.instance}`}
+                        onClose={() => this.setState({ showFallbackSensors: false })}
+                    />
+                ) : null}
                 {this.renderEditFolder()}
                 {this.renderDeleteDialog()}
 
