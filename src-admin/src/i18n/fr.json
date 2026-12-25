@@ -216,5 +216,6 @@
     "fallback_error_unit": "a une autre unité que la première source",
     "fallback_error_circular": "dépend de ce capteur lui-même",
     "fallback_error_permission": "Pas d'autorisation",
-    "fallback_error_noAnswer": "L'instance ne répond pas. Fonctionne-t-elle ?"
+    "fallback_error_noAnswer": "L'instance ne répond pas. Fonctionne-t-elle ?",
+    "type-presence": "Détecteur de présence"
 }

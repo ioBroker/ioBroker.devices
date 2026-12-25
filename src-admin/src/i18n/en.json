@@ -216,5 +216,6 @@
     "fallback_error_unit": "has another unit than the first source",
     "fallback_error_circular": "depends on this sensor itself",
     "fallback_error_permission": "No permission",
-    "fallback_error_noAnswer": "The instance does not answer. Is it running?"
+    "fallback_error_noAnswer": "The instance does not answer. Is it running?",
+    "type-presence": "Presence sensor"
 }

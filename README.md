@@ -177,6 +177,10 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) Added `tile.html`: shows a single widget for the mobile apps
 * (@GermanBluefox) Fixed: the channel `info` was missing, which the health check of admin reported
 * (@GermanBluefox) Added sensors with fallback sources: a read-only value that takes the next sensor when the preferred one fails (#782)
+* (@GermanBluefox) Added the device type `presence` (presence sensors, e.g. mmWave radar, and the presence of persons) with its own widget, and the symbol for present persons in the state of a room
+* (@GermanBluefox) Camera widget: privacy, night vision, image, speaker and microphone, status light, recording, pan/tilt/zoom with saved positions and a button to take a picture, for the states of Matter cameras
+* (@GermanBluefox) Media player widget: buttons for power, rewind and fast forward, and the genre. TV widget: rewind and fast forward also with own states
+* (@GermanBluefox) Updated type-detector to 6.4.0
 
 ### 4.4.9 (2026-12-21)
 * (@GermanBluefox) Widgets: on a phone the widgets stand two to a row, so a 2×1 widget (weather, clock, map) fills the whole width; before, phones of 430 to 600 px got three columns and a 2×1 widget only two thirds of the width

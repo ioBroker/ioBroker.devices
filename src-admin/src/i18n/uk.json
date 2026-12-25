@@ -216,5 +216,6 @@
     "fallback_error_unit": "інша одиниця, ніж у першого джерела",
     "fallback_error_circular": "сам залежить від цього датчика",
     "fallback_error_permission": "Немає прав",
-    "fallback_error_noAnswer": "Екземпляр не відповідає. Він запущений?"
+    "fallback_error_noAnswer": "Екземпляр не відповідає. Він запущений?",
+    "type-presence": "Датчик присутності"
 }

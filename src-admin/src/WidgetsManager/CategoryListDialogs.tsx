@@ -32,6 +32,7 @@ const ALARM_ICON_TYPES = new Set<Types>([
     Types.floodAlarm,
     Types.fireAlarm,
     Types.motion,
+    Types.presence,
     Types.window,
     Types.windowTilt,
     Types.door,

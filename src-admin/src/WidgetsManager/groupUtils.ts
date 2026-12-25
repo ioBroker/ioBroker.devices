@@ -35,6 +35,7 @@ const TYPE_TO_GROUP: Partial<Record<Types, string>> = {
 
     [Types.lock]: 'security',
     [Types.motion]: 'security',
+    [Types.presence]: 'security',
     [Types.floodAlarm]: 'security',
     [Types.fireAlarm]: 'security',
     [Types.camera]: 'security',

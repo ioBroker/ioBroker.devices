@@ -16,6 +16,9 @@ interface WidgetMotionState extends WidgetGenericState {
 }
 
 export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGenericSettings> {
+    /** Symbol of the detected state; a subclass for another kind of detector replaces it */
+    protected readonly DetectedIcon: typeof DirectionsRun = DirectionsRun;
+
     private readonly actualId: string | null;
     private readonly brightnessId: string | null;
     private agoTimer: ReturnType<typeof setInterval> | null = null;
@@ -139,6 +142,18 @@ export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGeneric
         }
     };
 
+    /** Text while something is detected, without the text from the settings */
+    // eslint-disable-next-line class-methods-use-this
+    protected getActiveText(): string {
+        return I18n.t('wm_Motion');
+    }
+
+    /** Text while nothing is detected, without the text from the settings */
+    // eslint-disable-next-line class-methods-use-this
+    protected getInactiveText(): string {
+        return I18n.t('wm_Clear');
+    }
+
     protected getHistoryIds(): { id: string; color: string }[] {
         const ids: { id: string; color: string }[] = [];
         if (this.brightnessId) {
@@ -153,6 +168,7 @@ export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGeneric
 
     protected renderTileIcon(): React.JSX.Element {
         const { motion } = this.state;
+        const { DetectedIcon } = this;
         const accent = this.getAccentColor();
 
         // Active: iconActive, fallback to icon (with active color); Inactive: icon only
@@ -174,7 +190,7 @@ export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGeneric
         }
 
         return (
-            <DirectionsRun
+            <DetectedIcon
                 sx={theme => ({
                     color: motion ? accent || theme.palette.primary.main : theme.palette.text.disabled,
                     transition: 'color 0.25s ease',
@@ -205,8 +221,8 @@ export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGeneric
                         })}
                     >
                         {motion
-                            ? this.props.settings?.textActive || I18n.t('wm_Motion')
-                            : this.props.settings?.text || I18n.t('wm_Clear')}
+                            ? this.props.settings?.textActive || this.getActiveText()
+                            : this.props.settings?.text || this.getInactiveText()}
                     </Typography>
                     {brightness != null ? (
                         <Typography
@@ -252,8 +268,8 @@ export class WidgetMotion extends WidgetGeneric<WidgetMotionState, WidgetGeneric
                         })}
                     >
                         {motion
-                            ? this.props.settings?.textActive || I18n.t('wm_Motion')
-                            : this.props.settings?.text || I18n.t('wm_Clear')}
+                            ? this.props.settings?.textActive || this.getActiveText()
+                            : this.props.settings?.text || this.getInactiveText()}
                     </Typography>
                     {brightness != null ? (
                         <Typography

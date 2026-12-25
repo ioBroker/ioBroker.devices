@@ -44,6 +44,7 @@ export { WidgetTv } from './Tv';
 export { WidgetUniversal, type WidgetUniversalSettings } from './Universal';
 export { WidgetVacuumCleaner } from './VacuumCleaner';
 export { WidgetPresence, type WidgetPresenceSettings } from './Presence';
+export { WidgetPresenceSensor } from './PresenceSensor';
 export { WidgetPressure } from './Pressure';
 export { WidgetVolume } from './Volume';
 export { WidgetWarning } from './Warning';
