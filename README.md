@@ -157,6 +157,35 @@ A source must not depend on the value itself, also not over aliases or other sen
 
 The system health of admin reports a sensor that has had no value for an hour or has used a fallback source for a day, and one that has changed its source 10 times in 24 hours.
 
+### Device passports
+When a battery has to be changed, nobody knows which type is in the device or when it was changed last. The device passport keeps this: name, place, manufacturer, model, serial number, date of purchase, end of the warranty, type and number of batteries, a link to the manual, notes, invoices and a maintenance log. Open it with the button in the line of a device, or all passports with the button "Device passports" in the toolbar.
+
+What the adapter of the device tells (e.g. the model) is shown as detected. What you enter has priority and is never overwritten. The end of the warranty is not calculated from the date of purchase.
+
+**Only administrators can see and change the passports and open the invoices.**
+
+#### Which device a passport belongs to
+A passport has an ID of its own and is stored in this adapter (`devices.0.passports` and the files in `devices.0.passportFiles`), not in the objects of the device. So it stays when an adapter deletes these objects. It finds its device again by a fixed identifier:
+
+| Adapter                | Identifier                                                  |
+|------------------------|-------------------------------------------------------------|
+| `zigbee`               | IEEE address                                                |
+| `hm-rpc`               | address of the device                                       |
+| `shelly`               | MAC address                                                 |
+| `tuya`                 | UUID and MAC address                                        |
+| `matter`               | serial number, if the device tells it                       |
+| `ble`                  | public address                                              |
+| other adapters         | `native.mac` and `native.serialNumber` of the device object |
+
+- If exactly one passport has the identifier, the device is assigned without asking, also with a new ID or in another adapter. The history of the assignment shows it, and you can remove the assignment.
+- If the object has another identifier than before, the device was probably replaced. The passport and the system health of admin ask you. A new device gets a new passport with the same name, place and battery type, which refers to the old one. The old passport keeps its log and purchase data.
+- Without an identifier the passport follows the ID of the object. Check the assignment after you have paired such a device again.
+- A passport without a device stays in the list. You can assign any object by hand.
+
+An alias shows the passports of the devices it points to. For something without own objects, e.g. a lamp behind an actuator, create a passport for the alias itself. It stays when the alias is renamed.
+
+Passports are part of the backup of ioBroker. **If you delete the instance of this adapter, all passports are lost.** Their files, with the invoices, stay in `iobroker-data/files/devices.0.passportFiles` until you delete this folder by hand.
+
 ### Web components of other adapters
 Adapters can bring web components (`common.webComponents`, see [`@iobroker/web-components`](https://github.com/ioBroker/web-components)). In the edit mode, "Add widget" lists them with the widgets of their adapter, and a component becomes a tile like any other widget.
 
@@ -178,6 +207,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) The button "Delete" in the settings of a tile asks first: before, a click on it deleted the tile at once
 * (@GermanBluefox) Fixed: the channel `info` was missing, which the health check of admin reported
 * (@GermanBluefox) Added sensors with fallback sources: a read-only value that takes the next sensor when the preferred one fails (#782)
+* (@GermanBluefox) Added device passports: battery type, purchase data, invoices and a maintenance log that stay when a device is paired again (#781)
 * (@GermanBluefox) Added the device type `presence` (presence sensors, e.g. mmWave radar, and the presence of persons) with its own widget, and the symbol for present persons in the state of a room
 * (@GermanBluefox) Camera widget: privacy, night vision, image, speaker and microphone, status light, recording, pan/tilt/zoom with saved positions and a button to take a picture, for the states of Matter cameras
 * (@GermanBluefox) Media player widget: buttons for power, rewind and fast forward, and the genre. TV widget: rewind and fast forward also with own states
