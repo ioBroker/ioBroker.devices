@@ -216,5 +216,6 @@
     "fallback_error_unit": "单位与第一个来源不同",
     "fallback_error_circular": "依赖于此传感器自身",
     "fallback_error_permission": "没有权限",
-    "fallback_error_noAnswer": "实例没有响应。它在运行吗？"
+    "fallback_error_noAnswer": "实例没有响应。它在运行吗？",
+    "type-presence": "存在传感器"
 }

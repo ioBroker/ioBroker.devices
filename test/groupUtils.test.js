@@ -62,3 +62,15 @@ describe('removeWidgetFromLayout', () => {
         assert.deepEqual(before, layout());
     });
 });
+
+describe('autoGroupItems', () => {
+    const { autoGroupItems } = load('groupUtils');
+    const widget = (id, type) => ({ type: 'widget', id, data: { control: { type } } });
+
+    it('puts a presence sensor into the group of the motion sensors', () => {
+        const groups = autoGroupItems([widget('a', 'motion'), widget('b', 'presence'), widget('c', 'light')]);
+        const group = groups.find(g => g.widgetIds.includes('b'));
+        assert.deepEqual(group.widgetIds, ['a', 'b']);
+        assert.notEqual(group.id, 'other');
+    });
+});

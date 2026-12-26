@@ -1393,7 +1393,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
         if (role.includes('brightness')) {
             return STATES_NAME_ICONS.BRIGHTNESS;
         }
-        if (role.includes('motion')) {
+        if (role.includes('motion') || role.includes('presence')) {
             return STATES_NAME_ICONS.MOTION;
         }
         if (role.includes('window')) {

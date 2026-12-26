@@ -1,13 +1,20 @@
 import React from 'react';
-import { Tv } from '@mui/icons-material';
+import { SensorOccupied, Tv } from '@mui/icons-material';
 import { Types } from '@iobroker/type-detector';
 import { DeviceTypeIcon } from '@iobroker/gui-components';
 
+/** Types gui-components has no icon for yet */
+const OWN_ICONS: Partial<Record<string, typeof Tv>> = {
+    [Types.tv]: Tv,
+    [Types.presence]: SensorOccupied,
+};
+
 /** `DeviceTypeIcon` plus the types gui-components has no icon for yet */
 export default function TypeIcon(props: React.ComponentProps<typeof DeviceTypeIcon>): React.JSX.Element | null {
-    if (props.type === Types.tv || (!props.type && props.src === Types.tv)) {
+    const OwnIcon = OWN_ICONS[props.type || (typeof props.src === 'string' ? props.src : '')];
+    if (OwnIcon) {
         return (
-            <Tv
+            <OwnIcon
                 style={{ width: 32, height: 32, ...props.style }}
                 className={props.className}
                 sx={props.sx}

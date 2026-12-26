@@ -216,5 +216,6 @@
     "fallback_error_unit": "heeft een andere eenheid dan de eerste bron",
     "fallback_error_circular": "hangt zelf af van deze sensor",
     "fallback_error_permission": "Geen rechten",
-    "fallback_error_noAnswer": "De instantie antwoordt niet. Draait die?"
+    "fallback_error_noAnswer": "De instantie antwoordt niet. Draait die?",
+    "type-presence": "Aanwezigheidssensor"
 }

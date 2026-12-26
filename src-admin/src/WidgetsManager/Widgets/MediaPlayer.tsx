@@ -2,6 +2,8 @@ import React from 'react';
 import { Box, Dialog, IconButton, Typography } from '@mui/material';
 import { alpha, type Theme } from '@mui/material/styles';
 import {
+    FastForward,
+    FastRewind,
     Pause,
     PlayArrow,
     SkipPrevious,
@@ -12,6 +14,7 @@ import {
     VolumeUp,
     VolumeOff,
     KeyboardArrowDown,
+    PowerSettingsNew,
 } from '@mui/icons-material';
 import { I18n, IconPlayPause } from '@iobroker/gui-components';
 
@@ -24,6 +27,9 @@ interface WidgetMediaPlayerState extends WidgetGenericState {
     title: string;
     artist: string;
     album: string;
+    genre: string;
+    /** Whether the player is switched on; always true without a POWER state */
+    power: boolean;
     cover: string;
     volume: number;
     muted: boolean;
@@ -44,9 +50,13 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
     private readonly stopId: string | null;
     private readonly nextId: string | null;
     private readonly prevId: string | null;
+    private readonly forwardId: string | null;
+    private readonly rewindId: string | null;
+    private readonly powerId: string | null;
     private readonly titleId: string | null;
     private readonly artistId: string | null;
     private readonly albumId: string | null;
+    private readonly genreId: string | null;
     private readonly coverId: string | null;
     private readonly volumeId: string | null;
     private readonly volumeActualId: string | null;
@@ -70,9 +80,13 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
         this.stopId = find('STOP');
         this.nextId = find('NEXT');
         this.prevId = find('PREV');
+        this.forwardId = find('FORWARD');
+        this.rewindId = find('REWIND');
+        this.powerId = find('POWER');
         this.titleId = find('TITLE');
         this.artistId = find('ARTIST');
         this.albumId = find('ALBUM');
+        this.genreId = find('GENRE');
         this.coverId = find('COVER');
         this.volumeId = find('VOLUME') || find('SET');
         this.volumeActualId = find('VOLUME_ACTUAL') ?? this.volumeId;
@@ -86,6 +100,8 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
             title: '',
             artist: '',
             album: '',
+            genre: '',
+            power: !this.powerId,
             cover: '',
             volume: 0,
             muted: false,
@@ -101,6 +117,8 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
         this.sub(this.titleId, this.onTitle);
         this.sub(this.artistId, this.onArtist);
         this.sub(this.albumId, this.onAlbum);
+        this.sub(this.genreId, this.onGenre);
+        this.sub(this.powerId, this.onPower);
         this.sub(this.coverId, this.onCover);
         this.sub(this.volumeActualId, this.onVolume);
         this.sub(this.muteId, this.onMute);
@@ -159,6 +177,20 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
         }
     };
 
+    private onGenre = (_id: string, state: ioBroker.State): void => {
+        const genre = String(state.val || '');
+        if (genre !== this.state.genre) {
+            this.setState({ genre });
+        }
+    };
+
+    private onPower = (_id: string, state: ioBroker.State): void => {
+        const power = !!state.val;
+        if (power !== this.state.power) {
+            this.setState({ power });
+        }
+    };
+
     private onCover = (_id: string, state: ioBroker.State): void => {
         const cover = String(state.val || '');
         if (cover !== this.state.cover) {
@@ -209,7 +241,15 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
 
     private onPrev = (): void => this.send(this.prevId, true);
     private onNext = (): void => this.send(this.nextId, true);
+    private onForward = (): void => this.send(this.forwardId, true);
+    private onRewind = (): void => this.send(this.rewindId, true);
     private onStop = (): void => this.send(this.stopId || this.stateId, this.stopId ? true : false);
+
+    private togglePower = (): void => {
+        const power = !this.state.power;
+        this.send(this.powerId, power);
+        this.setState({ power });
+    };
 
     /** True while the player is silent — either via MUTE or, without it, a level of 0 */
     private get isMuted(): boolean {
@@ -927,7 +967,7 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
             return null;
         }
 
-        const { playing, title, artist, album, cover, volume, elapsed, duration } = this.state;
+        const { playing, title, artist, album, genre, power, cover, volume, elapsed, duration } = this.state;
         const muted = this.isMuted;
         const accent = this.getAccentColor() || '#1db954';
 
@@ -982,7 +1022,19 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
                         >
                             {album || I18n.t('wm_Now playing')}
                         </Typography>
-                        <Box sx={{ width: 34 }} />
+                        {this.powerId ? (
+                            <IconButton
+                                onClick={this.togglePower}
+                                size="small"
+                                title={I18n.t('wm_Power')}
+                                disabled={this.isReadOnly}
+                                sx={theme => ({ color: power ? accent : theme.palette.text.secondary })}
+                            >
+                                <PowerSettingsNew fontSize="small" />
+                            </IconButton>
+                        ) : (
+                            <Box sx={{ width: 34 }} />
+                        )}
                     </Box>
 
                     {/* Album cover — constrained in landscape */}
@@ -1036,6 +1088,16 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
                         >
                             {artist || '\u00A0'}
                         </Typography>
+                        {genre ? (
+                            <Typography
+                                variant="caption"
+                                noWrap
+                                component="div"
+                                sx={theme => ({ color: theme.palette.text.secondary })}
+                            >
+                                {genre}
+                            </Typography>
+                        ) : null}
                     </Box>
 
                     {/* Seek slider */}
@@ -1105,6 +1167,17 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
                             <Box sx={{ width: 48 }} />
                         )}
 
+                        {this.rewindId ? (
+                            <IconButton
+                                onClick={this.onRewind}
+                                title={I18n.t('wm_Rewind')}
+                                disabled={this.isReadOnly}
+                                sx={theme => ({ color: theme.palette.text.primary })}
+                            >
+                                <FastRewind />
+                            </IconButton>
+                        ) : null}
+
                         {/* Large play/pause button */}
                         <IconButton
                             onClick={this.togglePlay}
@@ -1126,6 +1199,17 @@ export class WidgetMediaPlayer extends WidgetGeneric<WidgetMediaPlayerState> {
                                 fontSize={36}
                             />
                         </IconButton>
+
+                        {this.forwardId ? (
+                            <IconButton
+                                onClick={this.onForward}
+                                title={I18n.t('wm_Fast forward')}
+                                disabled={this.isReadOnly}
+                                sx={theme => ({ color: theme.palette.text.primary })}
+                            >
+                                <FastForward />
+                            </IconButton>
+                        ) : null}
 
                         {this.nextId ? (
                             <IconButton

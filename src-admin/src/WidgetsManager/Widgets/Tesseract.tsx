@@ -96,6 +96,7 @@ const KIND_OF_TYPE: Partial<Record<Types, DeviceKind>> = {
     [Types.lock]: 'opening',
     [Types.gate]: 'opening',
     [Types.motion]: 'motion',
+    [Types.presence]: 'motion',
     [Types.fireAlarm]: 'alarm',
     [Types.floodAlarm]: 'alarm',
     [Types.coAlarm]: 'alarm',

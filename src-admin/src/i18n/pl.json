@@ -216,5 +216,6 @@
     "fallback_error_unit": "ma inną jednostkę niż pierwsze źródło",
     "fallback_error_circular": "sam zależy od tego czujnika",
     "fallback_error_permission": "Brak uprawnień",
-    "fallback_error_noAnswer": "Instancja nie odpowiada. Czy działa?"
+    "fallback_error_noAnswer": "Instancja nie odpowiada. Czy działa?",
+    "type-presence": "Czujnik obecności"
 }

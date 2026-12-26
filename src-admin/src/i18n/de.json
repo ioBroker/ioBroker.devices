@@ -216,5 +216,6 @@
     "fallback_error_unit": "hat eine andere Einheit als die erste Quelle",
     "fallback_error_circular": "hängt selbst von diesem Sensor ab",
     "fallback_error_permission": "Keine Berechtigung",
-    "fallback_error_noAnswer": "Die Instanz antwortet nicht. Läuft sie?"
+    "fallback_error_noAnswer": "Die Instanz antwortet nicht. Läuft sie?",
+    "type-presence": "Präsenzsensor"
 }
