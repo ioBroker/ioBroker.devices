@@ -64,6 +64,7 @@ import {
     getAutoStateName,
     getLastPart,
     getParentId,
+    getRenamedId,
     isStateRequired,
     normalizeStates,
     renameMultipleEntries,
@@ -1079,22 +1080,22 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                 }
             }
 
-            // Destroy and create new device if name was changed
+            // Destroy and create new device if name was changed. A device of another adapter keeps its ID and has
+            // got its new name in `onSaveProperties` above
             if (
                 this.state.changeProperties.name &&
                 this.state.initChangeProperties.name &&
                 this.state.initChangeProperties.name !== this.state.changeProperties.name
             ) {
-                const parts = this.channelId.split('.');
-                parts.pop();
-                let lastPart = parts.join('.');
-                lastPart = `${lastPart}.${this.state.changeProperties.name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_')}`;
-                await this.props.onCopyDevice(
-                    this.channelId,
-                    lastPart,
-                    this.state.changeProperties.functions,
-                    this.state.changeProperties.rooms,
-                );
+                const newId = getRenamedId(this.channelId, this.state.changeProperties.name);
+                if (newId) {
+                    await this.props.onCopyDevice(
+                        this.channelId,
+                        newId,
+                        this.state.changeProperties.functions,
+                        this.state.changeProperties.rooms,
+                    );
+                }
             }
         } catch (e) {
             // A refused write, e.g. a mapping js-controller does not accept, left the dialog saving forever
@@ -1744,7 +1745,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                                     </IconButton>
                                 </Tooltip>
                             )}
-                            {(item as AddedState).noType && !this.state.startTheProcess && (
+                            {(alias || linkedDevices) && (item as AddedState).noType && !this.state.startTheProcess && (
                                 <Tooltip
                                     title={I18n.t('Delete state')}
                                     slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
@@ -1942,7 +1943,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                             </Tooltip>
                         )}
 
-                        {(item as AddedState).noType && !this.state.startTheProcess && (
+                        {(alias || linkedDevices) && (item as AddedState).noType && !this.state.startTheProcess && (
                             <Tooltip
                                 title={I18n.t('Delete state')}
                                 slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
