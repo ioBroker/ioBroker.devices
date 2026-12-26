@@ -59,6 +59,7 @@ import {
     FileCopy as CopyIcon,
     CreateNewFolder as CreateNewFolderIcon,
     PlayArrow,
+    SensorsOutlined as SensorsIcon,
     VerticalSplit as VerticalSplitIcon,
     type SvgIconComponent,
 } from '@mui/icons-material';
@@ -119,6 +120,7 @@ import DragWrapper from '../Components/DragWrapper';
 import TypeIcon from '../Components/TypeIcon';
 import DropWrapper from '../Components/DropWrapper';
 import DialogImporter from '../Dialogs/DialogImporter';
+import DialogFallbackSensors from '../Dialogs/DialogFallbackSensors';
 import { type DialogEditPropertiesState } from '../Dialogs/DialogEditProperties';
 import WidgetsManager from '../Components/WidgetsManager';
 
@@ -816,6 +818,7 @@ interface ListDevicesState {
     iotInstance: string;
     iotNoCommon: boolean;
     showImporterDialog: ListItem | null;
+    showFallbackSensors: boolean;
     showEditFolder?: ioBroker.Object;
     newFolder: boolean;
     onlyAliases: boolean;
@@ -988,6 +991,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             iotInstance: '',
             iotNoCommon: false,
             showImporterDialog: null,
+            showFallbackSensors: false,
             newFolder: false,
             onlyAliases: false,
             updating: [],
@@ -3459,7 +3463,10 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                     obj.common.name[language] = data.name || '';
                 }
                 // obj._id = data.name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_');
-                obj.common.role = device.type;
+                if (obj.type !== 'state') {
+                    // The role of a state says what it is: with the device type in it, the device was not detected anymore
+                    obj.common.role = device.type;
+                }
                 obj.common.color = data.color;
                 if (!data.color) {
                     delete obj.common.color;
@@ -3471,14 +3478,19 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 obj.type ||= 'channel';
 
                 if (mainStateObj && oldSmartName !== data.smartName) {
+                    // The device can be the state itself. Then the name goes into the object that is written below,
+                    // which would overwrite it otherwise
+                    const isSameObject = mainStateObj._id === obj._id;
                     setSmartName(
-                        mainStateObj,
+                        isSameObject ? (obj as ioBroker.StateObject) : mainStateObj,
                         data.smartName,
                         this.state.iotNoCommon,
                         this.state.iotInstance,
                         language,
                     );
-                    await this.props.socket.setObject(mainStateObj._id, mainStateObj);
+                    if (!isSameObject) {
+                        await this.props.socket.setObject(mainStateObj._id, mainStateObj);
+                    }
                 }
 
                 await this.props.socket.setObject(obj._id, obj);
@@ -4116,6 +4128,14 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         </IconButton>
                     </Tooltip>
                     <Tooltip
+                        title={I18n.t('fallback_title')}
+                        slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    >
+                        <IconButton onClick={() => this.setState({ showFallbackSensors: true })}>
+                            <SensorsIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip
                         title={I18n.t(
                             this.state.splitScreen === 'off'
                                 ? 'Toggle split screen'
@@ -4223,6 +4243,14 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 {this.renderAddDialog()}
                 {this.renderEditEnumDialog()}
                 {this.renderImporterDialog()}
+                {this.state.showFallbackSensors ? (
+                    <DialogFallbackSensors
+                        socket={this.props.socket}
+                        theme={this.props.theme}
+                        instance={`${this.props.adapterName}.${this.props.instance}`}
+                        onClose={() => this.setState({ showFallbackSensors: false })}
+                    />
+                ) : null}
                 {this.renderEditFolder()}
                 {this.renderDeleteDialog()}
 

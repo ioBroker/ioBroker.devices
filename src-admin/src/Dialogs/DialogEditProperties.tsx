@@ -12,7 +12,7 @@ import { Clear as ClearIcon } from '@mui/icons-material';
 import { I18n, Utils, type AdminConnection } from '@iobroker/gui-components';
 
 import UploadImage from '../Components/UploadImage';
-import { findMainStateId, getParentId, getSmartName } from '../Components/helpers/utils';
+import { findMainStateId, getRenamedId, getSmartName } from '../Components/helpers/utils';
 import type { PatternControlEx } from '../types';
 import EnumSelector from '../Components/EnumSelector';
 
@@ -308,8 +308,8 @@ export default class DialogEditProperties extends Component<DialogEditProperties
         if (this.state.name === this.state.initName) {
             return false;
         }
-        const parentId = `${getParentId(this.props.channelId)}.${this.state.name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_')}`;
-        return this.props.objects[parentId];
+        const newId = getRenamedId(this.props.channelId, this.state.name);
+        return newId ? this.props.objects[newId] : false;
     };
 
     renderProperties(): React.JSX.Element {

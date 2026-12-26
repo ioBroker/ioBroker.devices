@@ -17,6 +17,7 @@ import {
     LocalFireDepartment,
     PlayArrow,
     SensorDoor,
+    SensorOccupied,
     SensorWindow,
     Settings,
     SplitscreenOutlined,
@@ -110,6 +111,7 @@ import {
     WidgetUniversal,
     WidgetVacuumCleaner,
     WidgetPresence,
+    WidgetPresenceSensor,
     WidgetPump,
     WidgetEnergyFlow,
     WidgetTesseract,
@@ -222,6 +224,7 @@ interface CategoryStatus {
     power: number | null;
     humidity: number | null;
     motionActive: boolean;
+    presenceActive: boolean;
     openings: OpeningSensor[];
     lowBatteryDevices: LowBatteryDevice[];
     /** Names of the lights that are on */
@@ -251,6 +254,7 @@ const DEFAULT_CATEGORY_STATUS: CategoryStatus = {
     power: null,
     humidity: null,
     motionActive: false,
+    presenceActive: false,
     openings: [],
     lowBatteryDevices: [],
     lightsOn: [],
@@ -271,6 +275,7 @@ type StatusRole =
     | 'power'
     | 'humidity'
     | 'motion'
+    | 'presence'
     | 'window'
     | 'door'
     | 'lowbat'
@@ -2060,6 +2065,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 role = 'humidity';
             } else if (type === Types.motion) {
                 role = 'motion';
+            } else if (type === Types.presence) {
+                role = 'presence';
             } else if (type === Types.window || type === Types.windowTilt) {
                 role = 'window';
             } else if (type === Types.door) {
@@ -2298,6 +2305,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                   );
 
         let motionActive = false;
+        let presenceActive = false;
         const openings: OpeningSensor[] = [];
         const lowBatteryDevices: LowBatteryDevice[] = [];
         // Track which device names already flagged as low battery (avoid duplicates from LOWBAT + BATTERY)
@@ -2310,6 +2318,11 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 case 'motion':
                     if (val) {
                         motionActive = true;
+                    }
+                    break;
+                case 'presence':
+                    if (val) {
+                        presenceActive = true;
                     }
                     break;
                 case 'window':
@@ -2352,7 +2365,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             }
         }
 
-        return { temperature, power, humidity, motionActive, openings, lowBatteryDevices, lightsOn };
+        return { temperature, power, humidity, motionActive, presenceActive, openings, lowBatteryDevices, lightsOn };
     }
 
     /** Extract the per-metric room-value source settings for a category. */
@@ -2592,6 +2605,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             Widget = WidgetTemperature;
         } else if (type === Types.motion) {
             Widget = WidgetMotion;
+        } else if (type === Types.presence) {
+            Widget = WidgetPresenceSensor;
         } else if (type === Types.window || type === Types.windowTilt) {
             Widget = WidgetWindow;
         } else if (type === Types.gate) {
@@ -3047,7 +3062,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     /** Render small alarm/sensor widget icon previews for a subcategory tile (only active ones) */
     private renderWidgetIconPreviews(category: CategoryInfo): React.JSX.Element | null {
         // Only show alarm/sensor types NOT already covered by the status system
-        // (window, door, motion are rendered separately via openings/motionActive)
+        // (window, door, motion, presence are rendered separately via openings/motionActive/presenceActive)
         const ALARM_TYPES = new Set([Types.floodAlarm, Types.fireAlarm, Types.warning]);
         const catWidgets = this.props.widgets.filter(
             w => w.parent === category.id && w.control?.type && ALARM_TYPES.has(w.control.type),
@@ -3122,6 +3137,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 status.power !== null ||
                 status.humidity !== null ||
                 status.motionActive ||
+                status.presenceActive ||
                 activeOpenings.length > 0 ||
                 status.lowBatteryDevices.length > 0);
 
@@ -3185,6 +3201,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
                     >
                         <DirectionsRun sx={{ fontSize: 16, color: 'warning.main' }} />
+                    </Tooltip>
+                ) : null}
+                {status.presenceActive ? (
+                    <Tooltip
+                        title={I18n.t('wm_Present')}
+                        slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    >
+                        <SensorOccupied sx={{ fontSize: 16, color: 'warning.main' }} />
                     </Tooltip>
                 ) : null}
                 {activeOpenings.length > 0 ? (
@@ -3347,6 +3371,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         }
         if (status?.motionActive) {
             dots.push({ key: 'm', color: 'light', label: I18n.t('wm_Motion') });
+        }
+        if (status?.presenceActive) {
+            dots.push({ key: 'p', color: 'light', label: I18n.t('wm_Present') });
         }
         if (status?.lowBatteryDevices.length) {
             dots.push({
@@ -3681,6 +3708,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 return <WaterDamage sx={sx} />;
             case Types.motion:
                 return <DirectionsRun sx={sx} />;
+            case Types.presence:
+                return <SensorOccupied sx={sx} />;
             case Types.warning:
                 return <Warning sx={sx} />;
             default:
@@ -3709,6 +3738,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         // "3 lights on" for the whole home, not only for the devices placed on it directly
         const all = [own, ...Object.values(this.state.subCategoryStatuses)];
         const motionActive = all.some(st => st.motionActive);
+        const presenceActive = all.some(st => st.presenceActive);
         const openings = all.flatMap(st => st.openings);
         const lowBatteryDevices = all.flatMap(st => st.lowBatteryDevices);
         const lightsOn = all.flatMap(st => st.lightsOn);
@@ -3763,6 +3793,9 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         }
         if (motionActive) {
             chips.push({ key: 'm', icon: <DirectionsRun />, text: I18n.t('wm_Motion'), color: 'light' });
+        }
+        if (presenceActive) {
+            chips.push({ key: 'pr', icon: <SensorOccupied />, text: I18n.t('wm_Present'), color: 'light' });
         }
         if (lowBatteryDevices.length) {
             chips.push({
@@ -3836,7 +3869,8 @@ export default class Category extends Component<CategoryProps, CategoryState> {
         if (this.iobLook) {
             return this.renderIobStatusChips();
         }
-        const { temperature, power, humidity, motionActive, openings, lowBatteryDevices } = this.state.categoryStatus;
+        const { temperature, power, humidity, motionActive, presenceActive, openings, lowBatteryDevices } =
+            this.state.categoryStatus;
         // Only the openings that need a look: open ones, closed ones whose good state is open
         const activeOpenings = this.getAlertOpenings(openings);
         const hasAny =
@@ -3844,6 +3878,7 @@ export default class Category extends Component<CategoryProps, CategoryState> {
             power !== null ||
             humidity !== null ||
             motionActive ||
+            presenceActive ||
             activeOpenings.length > 0 ||
             lowBatteryDevices.length > 0;
         if (!hasAny) {
@@ -3900,6 +3935,14 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                         slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
                     >
                         <DirectionsRun sx={{ fontSize: 20, color: 'warning.main' }} />
+                    </Tooltip>
+                ) : null}
+                {presenceActive ? (
+                    <Tooltip
+                        title={I18n.t('wm_Present')}
+                        slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    >
+                        <SensorOccupied sx={{ fontSize: 20, color: 'warning.main' }} />
                     </Tooltip>
                 ) : null}
                 {activeOpenings.length > 0 ? (

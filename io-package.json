@@ -164,7 +164,8 @@
       }
     },
     "supportedMessages": {
-      "deviceManager": true
+      "deviceManager": true,
+      "health": true
     },
     "adminUI": {
       "config": "none"
@@ -205,10 +206,50 @@
       "native": {}
     },
     {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Information",
+          "ru": "Информация",
+          "pt": "Informação",
+          "nl": "Informatie",
+          "fr": "Informations",
+          "it": "Informazioni",
+          "es": "Información",
+          "pl": "Informacje",
+          "uk": "Інформація",
+          "zh-cn": "信息"
+        }
+      },
+      "native": {}
+    },
+    {
       "_id": "config",
       "type": "channel",
       "common": {
         "name": "Stores the configuration of the GUI"
+      },
+      "native": {}
+    },
+    {
+      "_id": "fallback",
+      "type": "folder",
+      "common": {
+        "name": {
+          "en": "Sensors with fallback sources",
+          "de": "Sensoren mit Ersatzquellen",
+          "ru": "Датчики с резервными источниками",
+          "pt": "Sensores com fontes alternativas",
+          "nl": "Sensoren met reservebronnen",
+          "fr": "Capteurs avec sources de secours",
+          "it": "Sensori con fonti di riserva",
+          "es": "Sensores con fuentes de respaldo",
+          "pl": "Czujniki ze źródłami zapasowymi",
+          "uk": "Датчики з резервними джерелами",
+          "zh-cn": "带备用来源的传感器"
+        }
       },
       "native": {}
     }

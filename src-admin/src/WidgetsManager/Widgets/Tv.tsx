@@ -147,6 +147,8 @@ export class WidgetTv extends WidgetGeneric<WidgetTvState> {
     private readonly stopId: string | null;
     private readonly nextId: string | null;
     private readonly prevId: string | null;
+    private readonly forwardId: string | null;
+    private readonly rewindId: string | null;
 
     private readonly handlers: { id: string; handler: StateChangeHandler }[] = [];
 
@@ -170,6 +172,8 @@ export class WidgetTv extends WidgetGeneric<WidgetTvState> {
         this.stopId = find('STOP');
         this.nextId = find('NEXT');
         this.prevId = find('PREV');
+        this.forwardId = find('FORWARD');
+        this.rewindId = find('REWIND');
 
         this.state = {
             ...this.state,
@@ -904,11 +908,11 @@ export class WidgetTv extends WidgetGeneric<WidgetTvState> {
                       this.send(this.prevId, true),
                   )
                 : null,
-            this.renderMediaKey('REWIND', null, <FastRewind fontSize="small" />),
+            this.renderMediaKey('REWIND', this.rewindId, <FastRewind fontSize="small" />),
             this.renderMediaKey('PLAY', this.playId, <PlayArrow fontSize="small" />),
             this.renderMediaKey('PAUSE', this.pauseId, <Pause fontSize="small" />),
             this.renderMediaKey('STOP', this.stopId, <Stop fontSize="small" />),
-            this.renderMediaKey('FAST_FORWARD', null, <FastForward fontSize="small" />),
+            this.renderMediaKey('FAST_FORWARD', this.forwardId, <FastForward fontSize="small" />),
             this.nextId
                 ? this.renderButton('NEXT', <SkipNext fontSize="small" />, I18n.t('wm_Next'), () =>
                       this.send(this.nextId, true),
