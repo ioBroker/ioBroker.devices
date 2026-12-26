@@ -685,6 +685,23 @@ function stripCustomForCopy(common: Record<string, any> | undefined, mode: 'move
  * @returns One description per failed write; empty = complete copy. Only a complete copy may be
  *          followed by deleting the source.
  */
+/**
+ * The ID a device gets with a new name, or `null` if it keeps its ID.
+ *
+ * Only the devices of this adapter follow their name. The ID of every other object belongs to its adapter or
+ * script: moving it deleted the original datapoints, and the copies pointed to objects that did not exist anymore.
+ *
+ * @param channelId Current ID of the device
+ * @param name New name of the device
+ */
+export function getRenamedId(channelId: string, name: string): string | null {
+    if (!channelId.startsWith('alias.') && !channelId.startsWith('linkeddevices.')) {
+        return null;
+    }
+    const lastPart = name.replace(Utils.FORBIDDEN_CHARS, '_').replace(/\s/g, '_').replace(/\./g, '_');
+    return `${getParentId(channelId)}.${lastPart}`;
+}
+
 export async function copyDevice(
     newChannelId: string,
     options: {
