@@ -66,8 +66,10 @@ class FakeHost {
         );
     }
     async getStates(pattern) {
-        const re = new RegExp(`^${pattern.replace(/\./g, '\\.').replace(/\*/g, '.*')}$`);
-        return Object.fromEntries(Object.entries(this.states).filter(([id]) => re.test(id)));
+        const [start, end] = pattern.split('*');
+        return Object.fromEntries(
+            Object.entries(this.states).filter(([id]) => id.startsWith(start) && id.endsWith(end)),
+        );
     }
     async subscribeStates(pattern) {
         this.subscribed.push(pattern);
