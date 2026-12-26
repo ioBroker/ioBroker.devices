@@ -1745,7 +1745,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                                     </IconButton>
                                 </Tooltip>
                             )}
-                            {(item as AddedState).noType && !this.state.startTheProcess && (
+                            {(alias || linkedDevices) && (item as AddedState).noType && !this.state.startTheProcess && (
                                 <Tooltip
                                     title={I18n.t('Delete state')}
                                     slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
@@ -1943,7 +1943,7 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                             </Tooltip>
                         )}
 
-                        {(item as AddedState).noType && !this.state.startTheProcess && (
+                        {(alias || linkedDevices) && (item as AddedState).noType && !this.state.startTheProcess && (
                             <Tooltip
                                 title={I18n.t('Delete state')}
                                 slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
