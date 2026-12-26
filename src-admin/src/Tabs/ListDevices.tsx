@@ -56,6 +56,7 @@ import {
 import { HiLink } from 'react-icons/hi';
 
 import {
+    AssignmentOutlined as PassportIcon,
     FileCopy as CopyIcon,
     CreateNewFolder as CreateNewFolderIcon,
     PlayArrow,
@@ -121,6 +122,7 @@ import TypeIcon from '../Components/TypeIcon';
 import DropWrapper from '../Components/DropWrapper';
 import DialogImporter from '../Dialogs/DialogImporter';
 import DialogFallbackSensors from '../Dialogs/DialogFallbackSensors';
+import DialogPassports from '../Dialogs/DialogPassports';
 import { type DialogEditPropertiesState } from '../Dialogs/DialogEditProperties';
 import WidgetsManager from '../Components/WidgetsManager';
 
@@ -537,7 +539,7 @@ const styles: Record<string, any> = {
         width: 40,
     },
     buttonsCellHeader: {
-        width: 90,
+        width: 124,
     },
     toggleCellHeader: {
         width: 60,
@@ -548,7 +550,7 @@ const styles: Record<string, any> = {
         padding: '0 !important',
     },
     buttonsCell: {
-        width: IS_CHROME ? undefined : 90,
+        width: IS_CHROME ? undefined : 124,
         padding: '0 !important',
     },
     tableGroupCell: {
@@ -595,7 +597,7 @@ const styles: Record<string, any> = {
     wrapperButton: {
         display: 'flex',
         justifyContent: 'flex-end',
-        width: 102,
+        width: 136,
     },
     emptyBlock: {
         width: 34,
@@ -819,6 +821,8 @@ interface ListDevicesState {
     iotNoCommon: boolean;
     showImporterDialog: ListItem | null;
     showFallbackSensors: boolean;
+    /** The device passports: all of them or those of a device */
+    showPassports: { device?: { id: string; name: string } } | null;
     showEditFolder?: ioBroker.Object;
     newFolder: boolean;
     onlyAliases: boolean;
@@ -992,6 +996,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             iotNoCommon: false,
             showImporterDialog: null,
             showFallbackSensors: false,
+            showPassports: null,
             newFolder: false,
             onlyAliases: false,
             updating: [],
@@ -2287,6 +2292,22 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         }}
                     >
                         <div style={styles.wrapperButton}>
+                            <Tooltip
+                                title={I18n.t('passport_open')}
+                                slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                            >
+                                <IconButton
+                                    size="small"
+                                    style={styles.emptyBlock}
+                                    onClick={() =>
+                                        this.setState({
+                                            showPassports: { device: { id: device.channelId, name: item.title } },
+                                        })
+                                    }
+                                >
+                                    <PassportIcon />
+                                </IconButton>
+                            </Tooltip>
                             <Tooltip
                                 title={I18n.t('Copy device')}
                                 slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
@@ -4136,6 +4157,14 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         </IconButton>
                     </Tooltip>
                     <Tooltip
+                        title={I18n.t('passport_title')}
+                        slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                    >
+                        <IconButton onClick={() => this.setState({ showPassports: {} })}>
+                            <PassportIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip
                         title={I18n.t(
                             this.state.splitScreen === 'off'
                                 ? 'Toggle split screen'
@@ -4249,6 +4278,15 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         theme={this.props.theme}
                         instance={`${this.props.adapterName}.${this.props.instance}`}
                         onClose={() => this.setState({ showFallbackSensors: false })}
+                    />
+                ) : null}
+                {this.state.showPassports ? (
+                    <DialogPassports
+                        socket={this.props.socket}
+                        theme={this.props.theme}
+                        instance={`${this.props.adapterName}.${this.props.instance}`}
+                        device={this.state.showPassports.device}
+                        onClose={() => this.setState({ showPassports: null })}
                     />
                 ) : null}
                 {this.renderEditFolder()}

@@ -3,11 +3,13 @@ import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import DevicesWidgetsManagement from './lib/WidgetsManagement';
 import DevicesDeviceManagement from './lib/DeviceManagement';
 import { ConfigError, FallbackSensors, type SaveRequest } from './lib/fallbackSensors';
+import { ADMIN_ACL, DevicePassports, PassportError } from './lib/passports';
 
 export default class DevicesAdapter extends Adapter {
     private widgetsManagement: DevicesWidgetsManagement | null = null;
     private deviceManagement: DevicesDeviceManagement | null = null;
     private fallbackSensors: FallbackSensors | null = null;
+    private passports: DevicePassports | null = null;
     public language: ioBroker.Languages = 'en';
 
     public constructor(options: Partial<AdapterOptions> = {}) {
@@ -17,10 +19,13 @@ export default class DevicesAdapter extends Adapter {
             objectChange: (id: string, obj: ioBroker.Object | null | undefined): void => {
                 this.widgetsManagement?.objectChange(id, obj);
                 this.fallbackSensors?.onObjectChange(id, obj);
+                this.passports?.onObjectChange(id, obj);
             },
-            stateChange: (id: string, state: ioBroker.State | null | undefined): void =>
-                this.fallbackSensors?.onStateChange(id, state),
-            message: (obj: ioBroker.Message): void => this.onFallbackMessage(obj),
+            stateChange: (id: string, state: ioBroker.State | null | undefined): void => {
+                this.fallbackSensors?.onStateChange(id, state);
+                this.passports?.onStateChange(id, state);
+            },
+            message: (obj: ioBroker.Message): void => this.onOwnMessage(obj),
             ready: () => this.main(),
             unload: cb => this.unload(cb),
             install: () => this.onInstall(),
@@ -53,17 +58,70 @@ export default class DevicesAdapter extends Adapter {
         });
     }
 
+    private createPassports(): DevicePassports {
+        const storage = `${this.namespace}.passportFiles`;
+        const { owner, ownerGroup, object } = ADMIN_ACL;
+        return new DevicePassports({
+            namespace: this.namespace,
+            log: this.log,
+            now: () => Date.now(),
+            setTimeout: (callback, ms) => this.setTimeout(callback, ms),
+            clearTimeout: timer => this.clearTimeout(timer as ioBroker.Timeout),
+            getObject: id => this.getForeignObjectAsync(id),
+            listObjects: async (type, prefix) => {
+                const { rows } = await this.getObjectViewAsync('system', type, {
+                    startkey: prefix,
+                    endkey: `${prefix}\u9999`,
+                });
+                return Object.fromEntries(rows.filter(row => row.value).map(row => [row.id, row.value]));
+            },
+            getStates: pattern => this.getForeignStatesAsync(pattern),
+            subscribeStates: pattern => this.subscribeForeignStatesAsync(pattern),
+            setObject: (id, obj) => this.setForeignObjectAsync(id, obj),
+            delObject: id => this.delForeignObjectAsync(id),
+            isAdministrator: async user => {
+                if (user === owner) {
+                    return true;
+                }
+                const group = await this.getForeignObjectAsync(ownerGroup);
+                return !!group?.common?.members?.includes(user as ioBroker.ObjectIDs.User);
+            },
+            writeFile: async (name, data) => {
+                await this.setForeignObjectNotExistsAsync(storage, {
+                    type: 'meta',
+                    common: { name: 'Files of the device passports', type: 'meta.user' },
+                    native: {},
+                    acl: { ...ADMIN_ACL },
+                });
+                // the rights from the first moment on, not afterwards with chmod
+                const options = { user: owner, group: ownerGroup, mode: object };
+                await this.writeFileAsync(storage, name, data, options);
+            },
+            readFile: async name => {
+                const { file } = await this.readFileAsync(storage, name);
+                return Buffer.isBuffer(file) ? file : Buffer.from(file || '');
+            },
+            deleteFile: async name => {
+                if (await this.fileExistsAsync(storage, name)) {
+                    await this.delFileAsync(storage, name);
+                }
+            },
+        });
+    }
+
     /**
-     * The commands of the sensors with fallback sources and of the system health. `dm:*` is answered by the widgets
+     * The commands of the sensors with fallback sources, of the device passports and of the system health. `dm:*` is answered by the widgets
      * manager and the device manager, which listen on their own.
      *
      * @param obj the message
      */
-    private onFallbackMessage(obj: ioBroker.Message): void {
+    private onOwnMessage(obj: ioBroker.Message): void {
         const answer = (promise: Promise<unknown>): void => {
             void promise
                 .catch((e: unknown) =>
-                    e instanceof ConfigError ? { error: e.code, id: e.id } : { error: 'failed', text: String(e) },
+                    e instanceof ConfigError || e instanceof PassportError
+                        ? { error: e.code, id: e.id }
+                        : { error: 'failed', text: String(e) },
                 )
                 .then(result => obj.callback && this.sendTo(obj.from, obj.command, result, obj.callback));
         };
@@ -78,7 +136,9 @@ export default class DevicesAdapter extends Adapter {
             const { id } = (obj.message || {}) as { id: string };
             answer(sensors.delete(id, user).then(() => ({ id })));
         } else if (obj.command === 'getHealth') {
-            answer(Promise.resolve(sensors.health()));
+            answer(Promise.resolve([...sensors.health(), ...(this.passports?.health() || [])]));
+        } else if (this.passports && obj.command?.startsWith('passport:')) {
+            answer(this.passports.onMessage(obj.command, obj.message, user));
         }
     }
 
@@ -305,6 +365,7 @@ export default class DevicesAdapter extends Adapter {
         // message event, which goes away with the adapter.
         this.widgetsManagement?.destroy();
         this.fallbackSensors?.close();
+        this.passports?.close();
         cb?.();
     }
 
@@ -325,6 +386,10 @@ export default class DevicesAdapter extends Adapter {
         await this.fallbackSensors
             .start()
             .catch((e: unknown) => this.log.error(`Cannot start the sensors with fallback: ${e as Error}`));
+        this.passports = this.createPassports();
+        await this.passports
+            .start()
+            .catch((e: unknown) => this.log.error(`Cannot start the device passports: ${e as Error}`));
 
         // Upload one picture to devices.0, so it will be available in the File selector
         try {

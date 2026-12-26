@@ -252,6 +252,26 @@
         }
       },
       "native": {}
+    },
+    {
+      "_id": "passports",
+      "type": "folder",
+      "common": {
+        "name": {
+          "en": "Device passports",
+          "de": "Gerätepässe",
+          "ru": "Паспорта устройств",
+          "pt": "Passaportes de dispositivos",
+          "nl": "Apparaatpaspoorten",
+          "fr": "Passeports d'appareils",
+          "it": "Passaporti dei dispositivi",
+          "es": "Pasaportes de dispositivos",
+          "pl": "Paszporty urządzeń",
+          "uk": "Паспорти пристроїв",
+          "zh-cn": "设备护照"
+        }
+      },
+      "native": {}
     }
   ]
 }
