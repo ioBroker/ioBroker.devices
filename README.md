@@ -175,6 +175,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 -->
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Added `tile.html`: shows a single widget for the mobile apps
+* (@GermanBluefox) The button "Delete" in the settings of a tile asks first: before, a click on it deleted the tile at once
 * (@GermanBluefox) Fixed: the channel `info` was missing, which the health check of admin reported
 * (@GermanBluefox) Added sensors with fallback sources: a read-only value that takes the next sensor when the preferred one fails (#782)
 * (@GermanBluefox) Added the device type `presence` (presence sensors, e.g. mmWave radar, and the presence of persons) with its own widget, and the symbol for present persons in the state of a room

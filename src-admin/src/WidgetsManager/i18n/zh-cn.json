@@ -95,6 +95,8 @@
     "wm_Default": "默认",
     "wm_Default category": "默认分类",
     "wm_Delete": "删除",
+    "wm_The settings of the tile will be deleted": "磁贴的设置将被删除。",
+    "wm_The tile and its settings will be deleted": "磁贴及其设置将被删除。",
     "wm_Device type": "设备类型",
     "wm_Digital": "数字",
     "wm_Digits after comma": "小数位数",

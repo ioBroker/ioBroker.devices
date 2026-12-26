@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs } from '@mui/material';
 import { Close, Save } from '@mui/icons-material';
-import { I18n, IconTrash, type IobTheme } from '@iobroker/gui-components';
+import { DialogConfirm, I18n, IconTrash, type IobTheme } from '@iobroker/gui-components';
 import type { AdminConnection } from '@iobroker/socket-client';
 
 import { getText } from '@iobroker/web-components';
@@ -132,6 +132,8 @@ export default function CustomWidgetSettingsDialog(props: CustomWidgetSettingsDi
     /** Rules of this widget — kept outside `values`, it is not part of the JsonConfig schema */
     const [acl, setAcl] = useState<WmAcl | undefined>(undefined);
     const [tab, setTab] = useState(0);
+    /** Deleting removes the tile at once: it is asked first */
+    const [confirmDelete, setConfirmDelete] = useState(false);
 
     // Normalize config to ConfigItemPanel — base items (size, color) are prepended automatically
     const config: ConfigItemPanel | null = useMemo(() => {
@@ -369,10 +371,7 @@ export default function CustomWidgetSettingsDialog(props: CustomWidgetSettingsDi
                     variant="outlined"
                     color="error"
                     startIcon={<IconTrash />}
-                    onClick={() => {
-                        onDelete();
-                        onClose();
-                    }}
+                    onClick={() => setConfirmDelete(true)}
                     fullWidth
                 >
                     {I18n.t('wm_Delete')}
@@ -395,6 +394,20 @@ export default function CustomWidgetSettingsDialog(props: CustomWidgetSettingsDi
                     {I18n.t(hasChanges ? 'wm_Cancel' : 'wm_Close')}
                 </Button>
             </DialogActions>
+            {confirmDelete ? (
+                <DialogConfirm
+                    text={I18n.t('wm_The tile and its settings will be deleted')}
+                    ok={I18n.t('wm_Delete')}
+                    cancel={I18n.t('wm_Cancel')}
+                    onClose={ok => {
+                        setConfirmDelete(false);
+                        if (ok) {
+                            onDelete();
+                            onClose();
+                        }
+                    }}
+                />
+            ) : null}
         </Dialog>
     );
 }

@@ -95,6 +95,8 @@
     "wm_Default": "Domyślny",
     "wm_Default category": "Domyślna kategoria",
     "wm_Delete": "Usuń",
+    "wm_The settings of the tile will be deleted": "Ustawienia kafelka zostaną usunięte.",
+    "wm_The tile and its settings will be deleted": "Kafelek i jego ustawienia zostaną usunięte.",
     "wm_Device type": "Typ urządzenia",
     "wm_Digital": "Cyfrowy",
     "wm_Digits after comma": "Miejsca dziesiętne",

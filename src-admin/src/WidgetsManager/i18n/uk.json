@@ -95,6 +95,8 @@
     "wm_Default": "За замовчуванням",
     "wm_Default category": "Категорія за замовчуванням",
     "wm_Delete": "Видалити",
+    "wm_The settings of the tile will be deleted": "Налаштування плитки буде видалено.",
+    "wm_The tile and its settings will be deleted": "Плитку та її налаштування буде видалено.",
     "wm_Device type": "Тип пристрою",
     "wm_Digital": "Цифровий",
     "wm_Digits after comma": "Десяткові розряди",

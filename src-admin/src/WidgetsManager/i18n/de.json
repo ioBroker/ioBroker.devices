@@ -95,6 +95,8 @@
     "wm_Default": "Standard",
     "wm_Default category": "Standardkategorie",
     "wm_Delete": "Löschen",
+    "wm_The settings of the tile will be deleted": "Die Einstellungen der Kachel werden gelöscht.",
+    "wm_The tile and its settings will be deleted": "Die Kachel und ihre Einstellungen werden gelöscht.",
     "wm_Device type": "Gerätetyp",
     "wm_Digital": "Digital",
     "wm_Digits after comma": "Nachkommastellen",

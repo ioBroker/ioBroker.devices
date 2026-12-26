@@ -95,6 +95,8 @@
     "wm_Default": "Default",
     "wm_Default category": "Default category",
     "wm_Delete": "Delete",
+    "wm_The settings of the tile will be deleted": "The settings of the tile will be deleted.",
+    "wm_The tile and its settings will be deleted": "The tile and its settings will be deleted.",
     "wm_Device type": "Device type",
     "wm_Digital": "Digital",
     "wm_Digits after comma": "Decimal places",

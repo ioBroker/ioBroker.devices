@@ -95,6 +95,8 @@
     "wm_Default": "Predeterminado",
     "wm_Default category": "Categoría predeterminada",
     "wm_Delete": "Eliminar",
+    "wm_The settings of the tile will be deleted": "Se eliminarán los ajustes del mosaico.",
+    "wm_The tile and its settings will be deleted": "Se eliminarán el mosaico y sus ajustes.",
     "wm_Device type": "Tipo de dispositivo",
     "wm_Digital": "Digital",
     "wm_Digits after comma": "Cifras decimales",

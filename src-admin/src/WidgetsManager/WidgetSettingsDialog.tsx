@@ -16,7 +16,7 @@ import {
     alpha,
 } from '@mui/material';
 import { Close, Save } from '@mui/icons-material';
-import { I18n, IconTrash, type IobTheme } from '@iobroker/gui-components';
+import { DialogConfirm, I18n, IconTrash, type IobTheme } from '@iobroker/gui-components';
 import type { AdminConnection } from '@iobroker/socket-client';
 
 import type { WidgetSettingsBase } from '../../../packages/dm-widgets/src/index';
@@ -234,6 +234,8 @@ export default function WidgetSettingsDialog(props: WidgetSettingsDialogProps): 
     /** Some of the charted states are recorded, others are not — a switch cannot show that on its own */
     const historyPartial = historyCount.recorded > 0 && historyCount.recorded < historyCount.total;
     const [tab, setTab] = useState(0);
+    /** Deleting takes effect at once: it is asked first */
+    const [confirmDelete, setConfirmDelete] = useState(false);
 
     const schema = useMemo(
         () => buildSchema(props),
@@ -540,10 +542,7 @@ export default function WidgetSettingsDialog(props: WidgetSettingsDialogProps): 
                         variant="outlined"
                         color="error"
                         startIcon={<IconTrash />}
-                        onClick={() => {
-                            onDelete();
-                            onClose();
-                        }}
+                        onClick={() => setConfirmDelete(true)}
                         fullWidth
                         sx={{ mt: 3 }}
                     >
@@ -568,6 +567,20 @@ export default function WidgetSettingsDialog(props: WidgetSettingsDialogProps): 
                     {I18n.t(hasChanges ? 'wm_Cancel' : 'wm_Close')}
                 </Button>
             </DialogActions>
+            {confirmDelete ? (
+                <DialogConfirm
+                    text={I18n.t('wm_The settings of the tile will be deleted')}
+                    ok={I18n.t('wm_Delete')}
+                    cancel={I18n.t('wm_Cancel')}
+                    onClose={ok => {
+                        setConfirmDelete(false);
+                        if (ok) {
+                            onDelete?.();
+                            onClose();
+                        }
+                    }}
+                />
+            ) : null}
         </Dialog>
     );
 }
