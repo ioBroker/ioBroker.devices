@@ -1,4 +1,10 @@
 # Older changes
+## 4.4.5 (2026-12-12)
+* (@GermanBluefox) Widgets: the texts of the sphere widget no longer grow beyond the tile; a long alarm text such as "Alarm: Wohnzimmer" ends with "…" instead of being cut off
+* (@GermanBluefox) Widgets: rooms get the modern line icons of gui-components that fit their name (sofa for the living room, pot for the kitchen, bed, bath, car, trees and more, also in English, Russian and other languages); in the ioBroker themes each kind of room has its own colour. The dated room icons of the admin give way to them, pictures and emojis picked by the user stay
+* (@GermanBluefox) Fixed the warnings of the repository checker: stray compiled files removed from `packages/dm-widgets/src`, the GUI notification uses an adapter timer, dependabot also watches `src-www` and `packages/dm-widgets`, the license is the last section of the README
+* (@GermanBluefox) Updated dependencies with security fixes (lodash, ws, follow-redirects, node-forge)
+
 ## 4.4.4 (2026-12-12)
 * (@GermanBluefox) Widgets: new themes "ioBroker Dark" and "ioBroker Light" in the brand colours: calm surfaces instead of frames; a tile that is on is tinted in the colour of its kind (amber light, teal blinds, orange heating, red open window), its symbol sits on a round plate and its status takes the same colour
 * (@GermanBluefox) Widgets: new size 1×½, one column wide with the symbol on the left and name and status on the right, for switches, lights, sensors, alarms and the other device widgets; on dimmers and color lights a swipe sideways dims
