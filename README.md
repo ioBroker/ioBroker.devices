@@ -204,6 +204,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 -->
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Updated axios to 1.23.0 (security fixes)
+* (patricknitsch) Fixed: the temperature and humidity of thermostats and air conditioners were missing in the state of a room and in its settings
 
 ### 4.5.0 (2026-12-26)
 * (@GermanBluefox) Added `tile.html`: shows a single widget for the mobile apps
