@@ -2027,7 +2027,13 @@ export default class Category extends Component<CategoryProps, CategoryState> {
     }
 
     private subscribeWidgetsForStatus(widgets: WidgetInfo[], categoryId?: string): void {
-        for (const w of widgets) {
+        // Climate devices also provide room values, but dedicated sensors have priority ("first sensor"),
+        // so process the climate devices last.
+        const isClimate = (w: WidgetInfo): boolean =>
+            w.control?.type === Types.thermostat || w.control?.type === Types.airCondition;
+        const sortedWidgets = [...widgets.filter(w => !isClimate(w)), ...widgets.filter(isClimate)];
+
+        for (const w of sortedWidgets) {
             const type = w.control?.type;
             if (!type) {
                 continue;
@@ -2111,11 +2117,25 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                 ) {
                     this.statusSubs.push({
                         stateId: sensorState.id,
-                        role: 'sensor',
+                        // Only the measured temperature is a room value, never the set point
+                        role: isClimate(w) && sensorState.name === 'ACTUAL' ? 'temperature' : 'sensor',
+                        widgetName: wName,
                         widgetId: String(w.id),
                         categoryId,
                     });
                     this.props.stateContext.getState(sensorState.id, this.onStatusChange);
+                }
+
+                // Thermostats and air conditioners may also measure the humidity
+                if (isClimate(w)) {
+                    const humidity = w.control.states.find(s => s.name === 'HUMIDITY');
+                    if (
+                        humidity?.id &&
+                        !this.statusSubs.some(s => s.stateId === humidity.id && s.categoryId === categoryId)
+                    ) {
+                        this.statusSubs.push({ stateId: humidity.id, role: 'humidity', widgetName: wName, categoryId });
+                        this.props.stateContext.getState(humidity.id, this.onStatusChange);
+                    }
                 }
             }
 
