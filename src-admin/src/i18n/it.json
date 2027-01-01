@@ -291,5 +291,15 @@
     "passport_error_url": "Il link deve iniziare con http:// o https://",
     "passport_error_fileType": "Sono possibili solo PDF, JPG, PNG e WebP",
     "passport_error_fileSize": "Il file è vuoto o supera i 5 MB",
-    "passport_error_noAnswer": "L'istanza non risponde. È in esecuzione?"
+    "passport_error_noAnswer": "L'istanza non risponde. È in esecuzione?",
+    "visu_app_title": "Collega l'app \"ioBroker Visu\"",
+    "visu_app_show": "Mostra codice QR",
+    "visu_app_scan": "Scansiona questo codice nelle impostazioni dell'app, scheda \"Locale\". L'app apre poi i dispositivi (dalla versione 3.3.3 su Android, 2.5.2 su iOS).",
+    "visu_app_login": "%s richiede un login, che non è nel codice: inserire utente e password nell'app.",
+    "visu_app_hides_in": "Il codice contiene password e scompare tra %s s",
+    "visu_app_local": "Rete locale",
+    "visu_app_remote": "Dall'esterno",
+    "visu_app_no_local": "L'app non può raggiungere un'istanza web nella rete locale.",
+    "visu_app_no_account": "Nessun account iobroker.pro trovato in iot o cloud: l'app funziona solo nella rete locale.",
+    "visu_app_unreadable": "Impossibile leggere la password di %s: l'app funziona solo nella rete locale."
 }
