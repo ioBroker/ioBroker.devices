@@ -37,6 +37,18 @@ describe('WidgetsManager state of a room', () => {
         );
     });
 
+    it('takes the values of a thermostat after those of the sensors, and never its set point', () => {
+        const heater = widget('heater', 'thermostat', { SET: {}, ACTUAL: {}, HUMIDITY: {} });
+        const values = { 'heater.SET': 23, 'heater.ACTUAL': 21, 'heater.HUMIDITY': 48, 'bath.ACTUAL': 24 };
+        assert.equal(status([heater], values).temperature, 21);
+        assert.equal(status([heater], values).humidity, 48);
+        assert.equal(status([heater, bath], values).temperature, 24);
+        assert.equal(status([heater, bath], values).humidity, 48);
+        assert.equal(status([heater, bath], values, { temperature: 'heater.ACTUAL' }).temperature, 21);
+        const simple = widget('simple', 'airCondition', { SET: {} });
+        assert.equal(status([simple], { 'simple.SET': 23 }).temperature, null);
+    });
+
     it('adds up the power in watts, but neither energy nor a power factor', () => {
         const socket = widget('socket', 'socket', {
             SET: {},

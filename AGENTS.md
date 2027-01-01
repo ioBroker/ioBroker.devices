@@ -81,6 +81,7 @@ Full `npm test` requires network access to ioBroker servers — use `test/packag
 | `src-admin/src/WidgetsManager/wallTabletSettings.ts` | Wall tablet mode: the settings of this device (localStorage, `?wallTablet=1`) and what is due after a time without a touch (pure logic). Timers, screensaver and alarms: `WallTablet.tsx`; display: `keepAwake.ts` (Wake Lock, over HTTP an invisible video); dialog: `WallTabletDialog.tsx` |
 | `src-admin/src/WidgetsManager/roomTransition.ts` | Animated change between a room and the page with its tile (View Transitions); called by `CategoryList.showCategory()` |
 | `src-admin/src/WidgetsManager/allIcons.ts` | All MUI icons for the widget plugins, loaded by `pluginLoader.ts` with the first plugin. Never import `* as` from `@mui/icons-material` elsewhere: it brings about 4 MB back into the main bundle |
+| `src-admin/src/Components/helpers/visuApp.ts` | QR code that sets up the app ioBroker Visu with the connection and `app:devices` (format and account as in the card of admin); dialog: `src-admin/src/Dialogs/DialogVisuApp.tsx` |
 | `src-admin/src/Dialogs/DialogNewDevice.tsx`  | New device wizard with type selection and state mapping                                |
 | `src-admin/src/Dialogs/DialogEditDevice.tsx` | Edit existing device properties and state mappings                                     |
 | `src-admin/src/Components/TypeOptions.tsx`   | Device type → platform compatibility matrix (Alexa, Google, Material, Alisa)           |

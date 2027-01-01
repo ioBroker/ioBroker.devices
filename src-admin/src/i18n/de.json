@@ -354,5 +354,15 @@
     "select_hideGui": "In GUI ausblenden",
     "select_some": "%s von %s Geräten",
     "select_vanish": "Ohne Raum und Funktion stehen diese Geräte anderer Adapter nicht mehr in dieser Liste: %s",
-    "select_done": "Geräte geändert: %s"
+    "select_done": "Geräte geändert: %s",
+    "visu_app_title": "App „ioBroker Visu“ verbinden",
+    "visu_app_show": "QR-Code anzeigen",
+    "visu_app_scan": "Diesen Code in den Einstellungen der App im Tab „Lokal“ scannen. Die App öffnet danach die Geräte (ab App-Version 3.3.3 unter Android, 2.5.2 unter iOS).",
+    "visu_app_login": "%s verlangt eine Anmeldung, die nicht im Code steht: Benutzer und Passwort bitte in der App eingeben.",
+    "visu_app_hides_in": "Der Code enthält Passwörter und verschwindet in %s s",
+    "visu_app_local": "Lokales Netz",
+    "visu_app_remote": "Von außen",
+    "visu_app_no_local": "Die App kann im lokalen Netz keine web-Instanz erreichen.",
+    "visu_app_no_account": "In iot oder cloud wurde kein Konto von iobroker.pro gefunden: Die App funktioniert nur im lokalen Netz.",
+    "visu_app_unreadable": "Das Passwort von %s konnte nicht gelesen werden: Die App funktioniert nur im lokalen Netz."
 }

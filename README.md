@@ -327,7 +327,9 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (@GermanBluefox) Added a QR code that sets up the app ioBroker Visu with the connection and the devices: button in the toolbar
 * (@GermanBluefox) Updated axios to 1.23.0 (security fixes)
+* (patricknitsch) Fixed: the temperature and humidity of thermostats and air conditioners were missing in the state of a room and in its settings
 * (@GermanBluefox) Device list: the text filter finds devices in nested folders and opens the folders with hits
 * (@GermanBluefox) Device list: the text filter is available on narrow screens too
 * (@GermanBluefox) Device list: folders open and close with an animation

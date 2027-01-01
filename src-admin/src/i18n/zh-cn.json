@@ -354,5 +354,15 @@
     "select_hideGui": "在 GUI 中隐藏",
     "select_some": "%s / %s 个设备",
     "select_vanish": "没有房间和功能时，其他适配器的这些设备将不再显示在此列表中：%s",
-    "select_done": "已更改的设备：%s"
+    "select_done": "已更改的设备：%s",
+    "visu_app_title": "连接应用“ioBroker Visu”",
+    "visu_app_show": "显示二维码",
+    "visu_app_scan": "请在应用设置的“本地”选项卡中扫描此二维码。之后应用会打开设备（Android 3.3.3 版、iOS 2.5.2 版起）。",
+    "visu_app_login": "%s 需要登录，二维码中不包含登录信息：请在应用中输入用户名和密码。",
+    "visu_app_hides_in": "此二维码包含密码，将在 %s 秒后消失",
+    "visu_app_local": "本地网络",
+    "visu_app_remote": "外部访问",
+    "visu_app_no_local": "应用无法在本地网络中访问 web 实例。",
+    "visu_app_no_account": "在 iot 或 cloud 中未找到 iobroker.pro 帐户：应用只能在本地网络中使用。",
+    "visu_app_unreadable": "无法读取 %s 的密码：应用只能在本地网络中使用。"
 }

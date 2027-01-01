@@ -9,6 +9,7 @@ import {
     Checklist as SelectIcon,
     CreateNewFolder as CreateNewFolderIcon,
     PlayArrow,
+    QrCode2 as QrCodeIcon,
     SensorsOutlined as SensorsIcon,
     TroubleshootOutlined as DiagnosisIcon,
     VerticalSplit as VerticalSplitIcon,
@@ -66,6 +67,7 @@ interface ListToolbarProps extends FilterFieldProps {
     onDiagnosis: () => void;
     onFallbackSensors: () => void;
     onPassports: () => void;
+    onVisuApp: () => void;
     splitScreen: SplitScreen;
     onSplitScreen: (splitScreen: SplitScreen) => void;
 }
@@ -347,6 +349,14 @@ export default function ListToolbar(props: ListToolbarProps): React.JSX.Element 
                 >
                     <IconButton onClick={props.onPassports}>
                         <PassportIcon />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip
+                    title={I18n.t('visu_app_title')}
+                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                >
+                    <IconButton onClick={props.onVisuApp}>
+                        <QrCodeIcon />
                     </IconButton>
                 </Tooltip>
                 <Tooltip

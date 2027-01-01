@@ -116,7 +116,11 @@ export function getStatusSubscriptions(
     categoryId?: string,
 ): StatusSubscription[] {
     const subs: StatusSubscription[] = [];
-    for (const w of widgets) {
+    // Climate devices also provide room values, but dedicated sensors have priority ("first sensor"),
+    // so process the climate devices last.
+    const isClimate = (w: WidgetInfo): boolean =>
+        w.control?.type === Types.thermostat || w.control?.type === Types.airCondition;
+    for (const w of [...widgets.filter(item => !isClimate(item)), ...widgets.filter(isClimate)]) {
         const type = w.control?.type;
         if (!type) {
             continue;
@@ -191,10 +195,20 @@ export function getStatusSubscriptions(
             if (sensorState?.id && !subs.some(s => s.stateId === sensorState.id)) {
                 subs.push({
                     stateId: sensorState.id,
-                    role: 'sensor',
+                    // Only the measured temperature is a room value, never the set point
+                    role: isClimate(w) && sensorState.name === 'ACTUAL' ? 'temperature' : 'sensor',
+                    widgetName: wName,
                     widgetId: String(w.id),
                     categoryId,
                 });
+            }
+
+            // Thermostats and air conditioners may also measure the humidity
+            if (isClimate(w)) {
+                const humidity = w.control.states.find(s => s.name === 'HUMIDITY');
+                if (humidity?.id && !subs.some(s => s.stateId === humidity.id)) {
+                    subs.push({ stateId: humidity.id, role: 'humidity', widgetName: wName, categoryId });
+                }
             }
         }
 

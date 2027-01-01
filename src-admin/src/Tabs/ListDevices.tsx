@@ -101,6 +101,7 @@ import DialogDiagnosis from '../Dialogs/DialogDiagnosis';
 import DialogFallbackSensors from '../Dialogs/DialogFallbackSensors';
 import DialogReplaceDevice from '../Dialogs/DialogReplaceDevice';
 import DialogPassports from '../Dialogs/DialogPassports';
+import DialogVisuApp from '../Dialogs/DialogVisuApp';
 import { type DialogEditPropertiesState } from '../Dialogs/DialogEditProperties';
 import WidgetsManager from '../Components/WidgetsManager';
 import { describeDevice, getListItems } from '../Components/helpers/listItems';
@@ -205,6 +206,7 @@ interface ListDevicesState {
     showFallbackSensors: boolean;
     /** The device passports: all of them or those of a device */
     showPassports: { device?: { id: string; name: string } } | null;
+    showVisuApp: boolean;
     showDiagnosis: boolean;
     /** Devices that need attention; `null` until they were looked for */
     findings: Finding[] | null;
@@ -431,6 +433,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             showImporterDialog: null,
             showFallbackSensors: false,
             showPassports: null,
+            showVisuApp: false,
             showDiagnosis: false,
             replaceDevice: null,
             findings: null,
@@ -2582,6 +2585,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 onDiagnosis={() => this.setState({ showDiagnosis: true })}
                 onFallbackSensors={() => this.setState({ showFallbackSensors: true })}
                 onPassports={() => this.setState({ showPassports: {} })}
+                onVisuApp={() => this.setState({ showVisuApp: true })}
                 splitScreen={this.state.splitScreen}
                 onSplitScreen={splitScreen => {
                     window.localStorage.setItem('Devices.splitScreen', splitScreen);
@@ -2642,6 +2646,13 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         instance={`${this.props.adapterName}.${this.props.instance}`}
                         device={this.state.showPassports.device}
                         onClose={() => this.setState({ showPassports: null })}
+                    />
+                ) : null}
+                {this.state.showVisuApp ? (
+                    <DialogVisuApp
+                        socket={this.props.socket}
+                        instance={this.props.instance}
+                        onClose={() => this.setState({ showVisuApp: false })}
                     />
                 ) : null}
                 {this.renderEditFolder()}
