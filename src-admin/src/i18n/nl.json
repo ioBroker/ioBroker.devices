@@ -291,5 +291,15 @@
     "passport_error_url": "De link moet met http:// of https:// beginnen",
     "passport_error_fileType": "Alleen PDF, JPG, PNG en WebP zijn mogelijk",
     "passport_error_fileSize": "Het bestand is leeg of groter dan 5 MB",
-    "passport_error_noAnswer": "De instantie antwoordt niet. Draait ze?"
+    "passport_error_noAnswer": "De instantie antwoordt niet. Draait ze?",
+    "visu_app_title": "App \"ioBroker Visu\" verbinden",
+    "visu_app_show": "QR-code tonen",
+    "visu_app_scan": "Scan deze code in de instellingen van de app, tabblad \"Lokaal\". De app opent daarna de apparaten (vanaf app-versie 3.3.3 op Android, 2.5.2 op iOS).",
+    "visu_app_login": "%s vraagt om een login, die niet in de code staat: voer gebruiker en wachtwoord in de app in.",
+    "visu_app_hides_in": "De code bevat wachtwoorden en verdwijnt over %s s",
+    "visu_app_local": "Lokaal netwerk",
+    "visu_app_remote": "Van buitenaf",
+    "visu_app_no_local": "De app kan geen web-instantie bereiken in het lokale netwerk.",
+    "visu_app_no_account": "Geen account van iobroker.pro gevonden in iot of cloud: de app werkt alleen in het lokale netwerk.",
+    "visu_app_unreadable": "Het wachtwoord van %s kon niet worden gelezen: de app werkt alleen in het lokale netwerk."
 }
