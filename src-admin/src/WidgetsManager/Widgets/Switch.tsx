@@ -5,6 +5,10 @@ import { I18n } from '@iobroker/gui-components';
 
 import WidgetGeneric, { type WidgetGenericProps, type WidgetGenericState } from './Generic';
 import { IobSegmented } from './iobControls';
+import { shakeTile, startPulse } from '../writeFeedback';
+
+/** How long the tile shows what the user switched to, while the device has not reported it, in ms */
+const CONFIRM_TIMEOUT = 8_000;
 
 interface WidgetSwitchState extends WidgetGenericState {
     isOn: boolean;
@@ -13,6 +17,10 @@ interface WidgetSwitchState extends WidgetGenericState {
 export class WidgetSwitch extends WidgetGeneric<WidgetSwitchState> {
     private readonly setId: string | null;
     private readonly listenId: string | null;
+    /** The last on/off of the device */
+    private reported = false;
+    /** What the user switched to, until the device reports it. The tile shows it already */
+    private expected: { isOn: boolean; timer: ReturnType<typeof setTimeout>; endPulse: () => void } | null = null;
 
     constructor(props: WidgetGenericProps) {
         super(props);
@@ -37,6 +45,7 @@ export class WidgetSwitch extends WidgetGeneric<WidgetSwitchState> {
 
     componentWillUnmount(): void {
         super.componentWillUnmount();
+        this.clearExpected();
         if (this.listenId) {
             this.props.stateContext.removeState(this.listenId, this.onSwitchStateChange);
         }
@@ -44,15 +53,59 @@ export class WidgetSwitch extends WidgetGeneric<WidgetSwitchState> {
 
     onSwitchStateChange = (_id: string, state: ioBroker.State): void => {
         const isOn = !!state.val;
+        this.reported = isOn;
+        if (this.expected) {
+            if (isOn !== this.expected.isOn) {
+                // Still the old value: the device has not reacted yet
+                return;
+            }
+            this.clearExpected();
+        }
         if (isOn !== this.state.isOn) {
             this.setState({ isOn });
         }
     };
 
-    toggle = (): void => {
-        if (this.setId) {
-            void this.setValue(this.setId, !this.state.isOn);
+    private clearExpected(): void {
+        if (this.expected) {
+            clearTimeout(this.expected.timer);
+            this.expected.endPulse();
+            this.expected = null;
         }
+    }
+
+    /** The device did not do what the user wanted: show again what it reports */
+    private giveUpExpected(): void {
+        this.clearExpected();
+        if (this.state.isOn !== this.reported) {
+            this.setState({ isOn: this.reported });
+        }
+    }
+
+    /** The tile switches at once and pulses until the device reports the new value */
+    toggle = (): void => {
+        if (!this.setId || this.isReadOnly) {
+            return;
+        }
+        const isOn = !this.state.isOn;
+        this.clearExpected();
+        const expected = {
+            isOn,
+            timer: setTimeout(() => {
+                if (this.state.isOn !== this.reported) {
+                    shakeTile(String(this.props.widget.id));
+                }
+                this.giveUpExpected();
+            }, CONFIRM_TIMEOUT),
+            endPulse: startPulse(String(this.props.widget.id)),
+        };
+        this.expected = expected;
+        this.setState({ isOn });
+        void this.setValue(this.setId, isOn).then(written => {
+            if (!written && this.expected === expected) {
+                this.giveUpExpected();
+            }
+        });
     };
 
     protected isTileActive(): boolean {

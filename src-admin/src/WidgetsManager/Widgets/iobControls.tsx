@@ -88,20 +88,22 @@ export function IobSegmented(props: {
     );
 }
 
+export interface IobButton {
+    key: string;
+    label: React.ReactNode;
+    ariaLabel: string;
+    onClick: () => void;
+    highlight?: boolean;
+    disabled?: boolean;
+    /** Fixed width instead of an equal share, e.g. for − and + around a value */
+    width?: number;
+}
+
 /**
  * Buttons of equal width in a row: up / stop / down, − / + …
  */
 export function IobButtonRow(props: {
-    buttons: {
-        key: string;
-        label: React.ReactNode;
-        ariaLabel: string;
-        onClick: () => void;
-        highlight?: boolean;
-        disabled?: boolean;
-        /** Fixed width instead of an equal share, e.g. for − and + around a value */
-        width?: number;
-    }[];
+    buttons: IobButton[];
     accent?: string;
     /** Text between the buttons, e.g. the setpoint between − and + */
     middle?: { index: number; content: React.ReactNode };

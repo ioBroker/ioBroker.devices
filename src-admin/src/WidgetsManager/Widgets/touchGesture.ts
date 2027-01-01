@@ -70,6 +70,8 @@ export class TouchGestureGuard {
     /** The pointer went beyond the threshold, so the gesture is neither a tap nor a hold any more */
     private travelled = false;
     private phase: 'pending' | 'drag' | 'aborted' = 'pending';
+    /** The browser must not make a click out of the running touch, see {@link abort} */
+    private noClick = false;
 
     /** A ref passed in also gets the element handed to {@link ref}, e.g. for geometry */
     constructor(target?: { current: HTMLElement | null }) {
@@ -86,15 +88,24 @@ export class TouchGestureGuard {
             return;
         }
         this.element?.removeEventListener('touchmove', this.onTouchMove);
+        this.element?.removeEventListener('touchend', this.onTouchEnd);
         this.element = el;
         // Not passive, and registered before any touch starts: a browser only lets such a listener stop scrolling
         el?.addEventListener('touchmove', this.onTouchMove, { passive: false });
+        el?.addEventListener('touchend', this.onTouchEnd, { passive: false });
     };
 
     private readonly onTouchMove = (e: TouchEvent): void => {
         if (e.cancelable && (this.phase === 'drag' || this.held())) {
             e.preventDefault();
         }
+    };
+
+    private readonly onTouchEnd = (e: TouchEvent): void => {
+        if (this.noClick && e.cancelable) {
+            e.preventDefault();
+        }
+        this.noClick = false;
     };
 
     /** A gesture runs and a finger is driving it */
@@ -140,6 +151,7 @@ export class TouchGestureGuard {
         this.startY = e.clientY;
         this.startTime = performance.now();
         this.travelled = false;
+        this.noClick = false;
         this.phase = this.touch && scrolledAround(e.currentTarget) ? 'aborted' : 'pending';
         return this.phase === 'pending';
     }
@@ -215,10 +227,14 @@ export class TouchGestureGuard {
         return result;
     }
 
-    /** Drop the running gesture, e.g. after a long press opened a dialog */
+    /**
+     * Drop the running gesture, e.g. after a long press opened a dialog. The click the browser makes when the
+     * finger is lifted would hit what is there by now: the backdrop, which closes the dialog again.
+     */
     abort(): void {
         if (this.pointerId !== null) {
             this.phase = 'aborted';
+            this.noClick = this.touch;
         }
     }
 }

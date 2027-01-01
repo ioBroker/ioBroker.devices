@@ -726,11 +726,7 @@ export default class TreeView extends React.Component<TreeViewProps, TreeViewSta
                             disabled={this.props.disabled}
                             onClick={() => this.onExpandAll()}
                         >
-                            {/* Closed folder that opens on hover: shows what the click will do */}
-                            <IconFolder
-                                open={false}
-                                toggleOnHover
-                            />
+                            <IconFolder open />
                         </IconButton>
                     </div>
                 </Tooltip>
@@ -744,10 +740,7 @@ export default class TreeView extends React.Component<TreeViewProps, TreeViewSta
                             disabled={this.props.disabled}
                             onClick={() => this.onCollapseAll()}
                         >
-                            <IconFolder
-                                open
-                                toggleOnHover
-                            />
+                            <IconFolder open={false} />
                         </IconButton>
                     </div>
                 </Tooltip>

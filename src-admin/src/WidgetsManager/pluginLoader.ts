@@ -6,7 +6,6 @@
  */
 import React from 'react';
 import * as ReactDOM from 'react-dom';
-import * as IconsMaterial from '@mui/icons-material';
 import * as MuiMaterial from '@mui/material';
 import moment from 'moment/min/moment-with-locales';
 import { registerRemotes, loadRemote, createInstance } from '@module-federation/runtime';
@@ -26,10 +25,30 @@ type WidgetComponent = typeof WidgetGeneric<any, any>;
     react: React,
     'react-dom': ReactDOM,
     '@mui/material': MuiMaterial,
-    '@mui/icons-material': IconsMaterial,
+    // '@mui/icons-material' is added by `provideAllIcons` before the first plugin is loaded
     '@iobroker/gui-components': AdapterReact,
     moment,
 };
+
+let allIcons: Promise<void> | null = null;
+
+/**
+ * Plugins may use any MUI icon, and they read the package from the window while they are evaluated. All icons
+ * together are megabytes, so only a page with a plugin loads them.
+ */
+function provideAllIcons(): Promise<void> {
+    allIcons ||= import('./allIcons').then(
+        icons => {
+            (window as any).__iobrokerShared__['@mui/icons-material'] = icons;
+        },
+        (error: unknown) => {
+            // The next plugin tries again
+            allIcons = null;
+            throw error;
+        },
+    );
+    return allIcons;
+}
 
 // Initialize Module Federation runtime for loading remote plugin widgets.
 // Shared modules are provided via window.__iobrokerShared__ (not MF sharing)
@@ -176,6 +195,8 @@ export async function loadPluginComponent(
     if (cached) {
         return cached;
     }
+
+    await provideAllIcons();
 
     // adapterName is also the federation scope / unique remote name
     const uniqueName = adapterName.replace(/[^a-zA-Z0-9_]/g, '_');

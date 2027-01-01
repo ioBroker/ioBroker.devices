@@ -186,10 +186,134 @@ An alias shows the passports of the devices it points to. For something without 
 
 Passports are part of the backup of ioBroker. **If you delete the instance of this adapter, all passports are lost.** Their files, with the invoices, stay in `iobroker-data/files/devices.0.passportFiles` until you delete this folder by hand.
 
+## Widgets
+The adapter brings a user interface for the browser, the tablet and the phone. It shows your devices as tiles, sorted by rooms, and needs no editor: what a tile looks like and what it can do comes from the type of the device.
+
+### First steps
+1. Install the adapter `web` (version 8 or newer), if you do not have it yet.
+2. Open the tab "Devices" in admin and switch on "GUI" in the line of every device you want to see. With the button for selecting several devices you can do this for many at once.
+3. Open `http://<address of ioBroker>:8082/devices/index.html`. The link is on the welcome page of `web` too.
+
+In the tab "Devices", the button "Toggle split screen" shows the widgets next to the list, and a second click shows only the widgets.
+
+To install the page like an app, use the menu of the browser ("Install" or "Add to home screen"). Some browsers offer this only over HTTPS.
+
+### Where the rooms come from
+| Device                     | It appears in                                                              |
+|----------------------------|----------------------------------------------------------------------------|
+| alias in a folder          | the folder, e.g. `alias.0.Kitchen.Light` in "Kitchen"; folders in folders work too |
+| alias directly in `alias.0`| the start page                                                             |
+| device of another adapter  | its room, or its function if it has no room                                |
+
+A folder and a room with the same name become one page.
+
+### Using the tiles
+| Tile                          | Tap                     | More                                                                  |
+|-------------------------------|-------------------------|-----------------------------------------------------------------------|
+| Switch, socket, light         | switches                |                                                                       |
+| Dimmer                        | switches                | drag up or down on the 1×1 tile to dim                                |
+| Color light                   | switches                | hold the tile for the color and the color temperature                 |
+| Volume                        | mutes                   |                                                                       |
+| Lock                          | locks or unlocks        | can ask for a PIN or a confirmation, see its settings                 |
+| Thermostat, air conditioner, media player, TV, vacuum cleaner | opens the controls |                                            |
+| Sensor                        | opens the chart         | only if the values are recorded, see below                            |
+
+- A tile reacts at once and pulses while it waits for the answer. If the command could not be sent, the tile shakes and a message tells why.
+- Small symbols on the tile warn of a low battery, an unreachable device, an error or due maintenance. The "i" shows further values of the device.
+- The tile of a room shows what is going on in it: temperature, humidity, power, lights that are on, open windows and doors, motion.
+
+**Search:** the magnifying glass, `/` or `Ctrl+K` searches all rooms. You can search for names, rooms and types, e.g. "light kitchen", and use the found tiles right there.
+
+### Config mode
+The wrench at the top right switches the config mode on, the green arrow switches it off. Whoever opens the page for the first time is in the play mode, where nothing can be changed by accident.
+
+In the config mode you can:
+
+- **Move tiles:** drag a tile by its handle at the top left. Dropped on a room, it moves there. This changes only the page: the alias keeps its ID and its place in the objects.
+- **Mark favorites:** the star puts a tile on the page "Favorites" as well.
+- **Group tiles:** "Group by type" sorts the tiles of a page under headings such as lights, climate and blinds.
+- **Change a tile:** the gear on the tile opens its settings with the name, size, colors and icon, and what the type of the device needs, e.g. a PIN. The name and the icon are those of the device. "Delete" takes the tile out of the GUI, the device itself stays.
+- **Change a page:** the gear in the header opens the settings of the room with the color, the picture and which sensors give the values of the room.
+
+Sizes are columns × rows: 1×1, 2×1 and 2×½, for some tiles also 1×½, 2×2 or the whole width.
+
+#### Settings of the start page
+The gear of the start page has the settings for all pages:
+
+- **Theme**, style of the tiles and of the pictures, and the icon of the app
+- **Widget size:** 80 to 200 %, only for this browser
+- **Default category:** the page that opens first, e.g. the favorites. After that the browser returns to the page that was open last
+- **Hide config button in play mode:** nobody can change anything in the browser any more. You can take this back only in admin
+- **Multi-user settings:** see "Permissions"
+
+Add `?theme=dark` or `?theme=light` to the address if a device does not recognize its dark mode, as the Android WebView does.
+
+### More widgets
+In the config mode, "Add widget" (the plus in the header) adds tiles that need no device:
+
+| Widget                         | Shows                                                                            |
+|--------------------------------|----------------------------------------------------------------------------------|
+| Category                       | a new room: creates a folder in `alias.0`                                        |
+| Clock, Weather, Wind           | time and date, weather from the internet or a weather adapter, wind and gusts    |
+| Presence                       | who is at home                                                                   |
+| Universal                      | any state, with colors by value, and on request a command with confirmation or PIN |
+| Gauge                          | any number on an arc with colored levels                                         |
+| Energy flow                    | producers, consumers and battery                                                 |
+| Web page, Note (Markdown)      | a page in a frame, your own text                                                 |
+| Sphere                         | the rooms of the house as an animated figure                                     |
+| New line                       | nothing: the next tile starts a new row                                          |
+
+Adapters can bring widgets too. They are listed under "From adapters".
+
+### Charts
+A chart needs recorded values. Install an adapter for the history (`history`, `influxdb` or `sql`), choose it as default history in the system settings of admin, and switch on "Record history" in the settings of the tile. Then you can choose there the period of the chart, an arrow for the trend, and the minimum and maximum.
+
+The widget "Universal" can draw a "Quick chart" without recording. It starts empty every time you open the page.
+
+### Scenes
+In the config mode, the clapperboard in the header of a room saves its current state as a scene: set the lights and blinds as you like them, click, choose the devices and give it a name. The tile to start the scene is added to the room. On the start page you can choose from the devices of all rooms. Sockets, locks and gates are not selected at first, because switching them by mistake can do harm.
+
+This needs the adapter `scenes` from version 5.0.0. Triggers and schedules are set there.
+
+### Permissions
+With "Multi-user settings" in the settings of the start page, every room and every tile gets a tab "Permissions". There you choose for groups and users: hide, read only or control.
+
+- The rule of the tile counts more than that of its room, and that more than the one of the start page. Within one place a user counts more than a group, and of several groups the one that allows more counts.
+- What is in a hidden room is hidden too. "Also show in" puts a single tile into another room as well.
+- "May configure" defines who gets the config mode. Administrators always see and may change everything.
+- "View as" in the header shows the page in the config mode as another user sees it. "Overview" next to "May configure" shows all rules in one table.
+
+Example for children: hide the start page for the group, set their own room to "Control", and the outdoor temperature to "Read only" with "Also show in" their room.
+
+**This controls only what is shown, it is not a protection against access.** For that, set the rights of the objects in admin. The rules need a login: without authentication in the `web` instance every visitor is the administrator.
+
+Widgets of other adapters are hidden at "Read only", because nothing could keep them from switching. If one of them only shows something, give it "Control" in its own settings: then it is visible in a read-only room too. Web components stay visible, they are told that they must not write.
+
+### Side panel of the browser
+In the config mode of the start page, "Install as Side Panel" makes an extension for Chrome or Firefox that shows the widgets next to any other page. The dialog explains the steps.
+
+### Wall tablet
+In the config mode, the tablet symbol on the start page makes this device a tablet on the wall:
+- The display stays on. Over HTTP browsers do not offer this, so an invisible video is played instead. If your tablet turns the display off anyway, change it in its own settings or use a kiosk browser.
+- After some minutes without a touch the start page comes back: the default category from the settings of the start page, or the start page itself. Open dialogs are closed.
+- A screensaver shows the clock or a black page. The first touch only takes it away and switches nothing. A new alarm of a fire, water or CO detector takes it away too.
+
+The settings are stored in the browser of the device and pause in the config mode. If the wrench is hidden on the tablet, open the page once with `?wallTablet=1`, e.g. `http://iobroker:8082/devices/index.html?wallTablet=1`; `?wallTablet=0` switches the mode off.
+
 ### Web components of other adapters
-Adapters can bring web components (`common.webComponents`, see [`@iobroker/web-components`](https://github.com/ioBroker/web-components)). In the edit mode, "Add widget" lists them with the widgets of their adapter, and a component becomes a tile like any other widget.
+Adapters can bring web components (`common.webComponents`, see [`@iobroker/web-components`](https://github.com/ioBroker/web-components)). In the config mode, "Add widget" lists them with the widgets of their adapter, and a component becomes a tile like any other widget.
 
 The settings dialog of such a tile shows the size and the color of the tile and then the settings of the component, rendered by JSON-Config. A setting of type `selectSendTo` or `autocompleteSendTo` gets its options from the adapter via `sendTo`, as in JSON-Config. Without `instance` in the setting, devices asks the first instance of the adapter that brings the component (`<adapter>.0`), not `devices.0`. The same applies to the forms a component opens as a dialog.
+
+### If something is missing
+| What you see                                   | Look here                                                                                   |
+|------------------------------------------------|---------------------------------------------------------------------------------------------|
+| A device is not there                          | Is "GUI" switched on in the list? Does the tile belong to a room that is hidden for you?     |
+| A device of another adapter is not in the list | It needs a room or a function                                                               |
+| The tile has the wrong type                    | Check the type of the device in the list and the roles of its states                        |
+| No wrench                                      | You may not configure, or the button is hidden: change it in admin                          |
+| "Connection lost"                              | The page reconnects by itself. Until then it sends nothing                                  |
+| No chart                                       | Is the state recorded, and is a default history chosen?                                     |
 
 ## Type of devices
 This adapter is built with the help of `type-detector`. All possible devices could be found [here](https://github.com/ioBroker/ioBroker.type-detector/blob/master/DEVICES.md) 
@@ -204,6 +328,39 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 -->
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Updated axios to 1.23.0 (security fixes)
+* (@GermanBluefox) Device list: the text filter finds devices in nested folders and opens the folders with hits
+* (@GermanBluefox) Device list: the text filter is available on narrow screens too
+* (@GermanBluefox) Device list: folders open and close with an animation
+* (@GermanBluefox) Device list: the icons of folders are clearly visible and fold down with the opened folder
+* (@GermanBluefox) Device list: the buttons to open and close all folders are no longer animated
+* (@GermanBluefox) Device list: fixed devices with only a letter instead of an icon
+* (@GermanBluefox) The pages load faster: all MUI icons are loaded only if a widget plugin is used
+* (@GermanBluefox) Fixed the name and the icon of the installed web app (PWA)
+* (@GermanBluefox) Device list: filters of hidden columns are shown and can be removed
+* (@GermanBluefox) Device list: deleting and moving can be undone for 10 seconds
+* (@GermanBluefox) Device list: added views by room, function and type; dragging a device to another room keeps its ID (#678)
+* (@GermanBluefox) Device list: rooms, functions and the visibility in the GUI can be changed for several devices at once
+* (@GermanBluefox) Device list: only the rows in view are drawn, and only those that changed, so a click no longer blocks the page in long lists
+* (@GermanBluefox) Device list: after loading, the list scrolls to the device that was selected last, also if loading takes longer
+* (@GermanBluefox) Added an assistant to replace a device: the aliases get the datapoints of the new one and keep their IDs
+* (@GermanBluefox) Added the device diagnosis: missing sources, empty batteries, unreachable and silent devices
+* (@GermanBluefox) Widgets: the tile of a room grows into its page and back
+* (@GermanBluefox) Widgets: added a search over all rooms; the found tiles can be used right there
+* (@GermanBluefox) Widgets: the current state of a room can be saved as a scene (adapter `scenes`), its tile is added to the room
+* (@GermanBluefox) Widgets: added a mode for wall tablets: the display stays on, the page returns to the start page, and a screensaver shows the clock
+* (@GermanBluefox) Widgets: the permissions of rooms are stored and no longer lost after a reload
+* (@GermanBluefox) Widgets: saving the settings of a room or device keeps its name in the other languages
+* (@GermanBluefox) Widgets: switches react at once; a failed command is shown
+* (@GermanBluefox) Widgets: a lost connection is shown, and placeholders while loading
+* (@GermanBluefox) Widgets: a battery voltage is no longer taken for a low battery level
+* (@GermanBluefox) Widgets: dimmers and color lights respect read-only permission when switching
+* (@GermanBluefox) Widgets: widgets of other adapters are hidden at "Read only", because they could switch anyway
+* (@GermanBluefox) Widgets: read-only permission also applies to favorites, devices shown in other rooms, universal widgets and web components
+* (@GermanBluefox) Widgets: the color of a light can be changed again in the ioBroker themes (long press, or the color button on large tiles), and the 1×1 tile of a dimmer dims by dragging
+* (@GermanBluefox) Widgets: the color dialog opened by a long press with the finger stays open
+* (@GermanBluefox) Added a guide for the widgets to the README
+* (@GermanBluefox) Device list: the code was split into smaller files with own tests
+* (@GermanBluefox) Widgets: the code of the page, the categories and the tiles was split into smaller files with own tests
 
 ### 4.5.0 (2026-12-26)
 * (@GermanBluefox) Added `tile.html`: shows a single widget for the mobile apps

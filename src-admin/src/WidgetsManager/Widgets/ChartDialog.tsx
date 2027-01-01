@@ -16,7 +16,8 @@ import {
 import { Close, Settings } from '@mui/icons-material';
 import { I18n, type Connection } from '@iobroker/gui-components';
 
-import { formatFloat, type ChartSeries } from './Generic';
+import { formatFloat } from './format';
+import type { ChartSeries } from './widgetTypes';
 
 // ---- Constants ----
 

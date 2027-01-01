@@ -72,6 +72,9 @@ const TYPE_TO_GROUP: Partial<Record<Types, string>> = {
     [Types.pump]: 'other',
 };
 
+/** The group of a device type */
+export const getGroupOfType = (type: Types | undefined): string => (type && TYPE_TO_GROUP[type]) || 'other';
+
 export const GROUP_ORDER: { id: string; name: string }[] = [
     { id: 'lights', name: 'wm_group_Lights' },
     { id: 'climate', name: 'wm_group_Climate' },
@@ -99,7 +102,7 @@ export function autoGroupItems(
             groupId = 'widgets';
         } else {
             const widget = item.data as WidgetInfo;
-            groupId = (widget.control?.type && TYPE_TO_GROUP[widget.control.type]) || 'other';
+            groupId = getGroupOfType(widget.control?.type);
         }
 
         if (!buckets[groupId]) {

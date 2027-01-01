@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import commonjs from 'vite-plugin-commonjs';
@@ -57,6 +58,14 @@ export default defineConfig({
     resolve: {
         dedupe: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
         tsconfigPaths: true,
+        alias: [
+            {
+                // `tsconfigPaths` leads to the folder of the package and so to its CommonJS build, which puts all
+                // icons into the main bundle, see src/WidgetsManager/allIcons.ts
+                find: /^@mui\/icons-material$/,
+                replacement: fileURLToPath(new URL('./node_modules/@mui/icons-material/index.mjs', import.meta.url)),
+            },
+        ],
     },
     base: './',
     build: {

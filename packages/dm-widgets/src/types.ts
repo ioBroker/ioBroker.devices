@@ -108,6 +108,8 @@ export interface CategoryInfo extends ItemInfo {
         temperatureSource?: string;
         /** Room-value source for humidity: 'first' (default) | 'avg' | <stateId>. */
         humiditySource?: string;
+        /** View permissions of the category. Absent means the rules of the category above apply. */
+        acl?: WmAcl;
         customWidgets?: CustomWidgetBase[];
         widgetOrder?: string[];
         /** Explicit toggle for groups-vs-sorted-list view. */

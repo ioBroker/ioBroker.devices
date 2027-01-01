@@ -170,7 +170,7 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     // ── Helpers ────────────────────────────────────────────────────────
 
     /**
-     * Resolve the channelId for a detected device (same logic as updateEnumsForOneDevice).
+     * Resolve the channelId for a detected device (same logic as `describeDevice` of the device list).
      */
     private resolveChannelId(device: DevicesPatternControl): void {
         const mainStateId = findMainStateId(device);

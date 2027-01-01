@@ -1,6 +1,6 @@
 # Widget- und Kategorie-Rechte — Spezifikation
 
-Status: Entwurf, noch nicht implementiert.
+Status: umgesetzt, siehe §11.
 
 ## 1. Ziel
 
@@ -52,11 +52,16 @@ gleichnamigen Gruppe.
 |---|---|
 | Gerät-Widget | `common.custom['devices.0'].acl` am Alias-**Kanal** |
 | Kategorie | `common.custom['devices.0'].acl` am Alias-**Ordner** → neues Feld `acl` in `CategorySettings` |
+| Startseite (Root) | `native.root.acl` in `devices.0.config`, sie hat kein eigenes Objekt |
 | Custom-Widget | neues Feld `acl` in `CustomWidgetBase` (liegt in den Kategorie-Settings, nicht als Objekt) |
 
 Fehlt `acl`, verhält sich der Knoten wie heute. Es gibt keine Migration.
 
-Alle drei Knoten haben denselben Rechte-Tab. Beim Custom-Widget ist zu beachten, dass sein Datensatz
+Lesen und Schreiben der Kategorie stehen nebeneinander in `roomSettings.ts`. Die Rechte werden nur
+geschrieben, wenn sie geändert wurden: Eine Seite, die vorher geladen wurde, kennt sie nicht und würde
+sie sonst zusammen mit einer neuen Farbe löschen. Die Favoriten haben keine eigenen Rechte.
+
+Alle Knoten haben denselben Rechte-Tab. Beim Custom-Widget ist zu beachten, dass sein Datensatz
 beim Speichern aus dem JsonConfig-Schema neu aufgebaut wird — `acl` steht nicht im Schema und muss
 deshalb ausdrücklich mitgenommen werden, sonst geht es beim nächsten Speichern der Einstellungen
 verloren.
@@ -158,7 +163,19 @@ Widgets mit eigenen Layouts (Slider, Thermostat, AirCondition, Blind, ColorLight
 Universal) brauchen zusätzlich ein `disabled` an ihren Eingabeelementen.
 
 **Plugin-Widgets** (Module Federation) führen fremden Adaptercode aus; `read` lässt sich darin
-nicht erzwingen. Sie werden bei `read` wie `hidden` behandelt, und der Rechte-Tab weist darauf hin.
+nicht erzwingen. Sie werden bei `read` wie `hidden` behandelt (`customTileLevel()` in `acl.ts`), und der
+Rechte-Tab weist darauf hin. Zeigt ein Plugin nur etwas an, bekommt es eine eigene Regel `control`.
+
+**Web-Komponenten** laufen ebenfalls mit fremdem Code, ihr Vertrag kennt aber `editMode`: Dann schreibt das
+Element nichts. Sie bleiben deshalb bei `read` sichtbar und bekommen `editMode`.
+
+### Welche Kategorie zählt
+
+Eine Kachel kann woanders stehen als ihr Gerät (Favoriten, `extraParents`). `tileLevel()` in `acl.ts` löst sie in
+der **eigenen** Kategorie des Geräts auf. Nur wenn diese versteckt ist, gilt die, in der die Kachel steht, zusammen
+mit der eigenen Regel des Geräts. `Category` reicht das Ergebnis als `aclLevel` an die Kachel. Custom-Widgets haben
+kein `parent`; `aclLevel` bekommen nur die, die schreiben können (Universal, Web-Komponente), damit eine Uhr in
+einem Raum mit `read` kein Schloss zeigt.
 
 ## 6. Nicht betroffen: Kategorie-Kennzahlen
 
@@ -285,7 +302,8 @@ praktisch nicht prüfbar.
 | `WidgetsManager/AclEditor.tsx` *(neu)* | Editor-Komponente |
 | `CategorySettingsDialog.tsx` | `acl`, `editors` in `CategorySettings`; Tabs |
 | `WidgetSettingsDialog.tsx` | Tabs, Rechte-Tab |
-| `CategoryList.tsx` | Benutzer/Gruppen laden, Context bereitstellen, Konfig-Modus gaten |
+| `CategoryData.ts` | Benutzer/Gruppen laden, Auflösung der Rechte |
+| `CategoryList.tsx` | Context bereitstellen, Konfig-Modus gaten |
 | `Category.tsx` | Kategorien und Widgets nach Stufe filtern, Konfig-Affordanzen gaten |
 | `Widgets/Generic.tsx` | Context auswerten in `hasTileAction()`, `renderSettingsButton()`, Dialog-Öffnern |
 | Widgets mit eigenem Layout | `disabled` an Eingabeelementen |

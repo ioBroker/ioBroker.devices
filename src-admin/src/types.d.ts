@@ -36,5 +36,14 @@ export interface ListItem {
 
     parentIndex?: number;
     visible?: boolean;
+    /** Number of direct children that are shown with the current filter */
     hasVisibleChildren?: number;
+    /** A hit of the text search lies below */
+    opensForSearch?: boolean;
+    /** In the views by room, function and type: the group this line of a device is in, see `listGroups.ts` */
+    groupId?: string;
+    /** Names of the group and of those above it, for the text search */
+    groupText?: string;
+    /** The device is in this group only because of this other object, e.g. the channel it is in */
+    groupMember?: string;
 }

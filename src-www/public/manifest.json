@@ -1,15 +1,25 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "Devices",
+  "name": "ioBroker Devices",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "devices-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "devices-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "devices.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ],
   "start_url": ".",
   "display": "standalone",
   "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "background_color": "#121212"
 }

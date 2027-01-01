@@ -147,6 +147,8 @@ interface DialogNewDeviceProps {
     socket: AdminConnection;
     prefix?: string;
     selected?: string;
+    /** The new device is suggested for this room or function */
+    defaultEnum?: string;
     noInfo: boolean;
     toggleInfo: () => void;
 }
@@ -245,6 +247,12 @@ class DialogNewDevice extends React.Component<DialogNewDeviceProps, DialogNewDev
             rooms = JSON.parse(window.localStorage.getItem('Devices.new.rooms') || '[]');
         } catch {
             // ignore
+        }
+        const { defaultEnum } = this.props;
+        if (defaultEnum?.startsWith('enum.rooms.')) {
+            rooms = [defaultEnum];
+        } else if (defaultEnum?.startsWith('enum.functions.')) {
+            functions = [defaultEnum];
         }
 
         let root = window.localStorage.getItem('NewDeviceRoot');

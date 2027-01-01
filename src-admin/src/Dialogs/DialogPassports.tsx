@@ -30,8 +30,8 @@ import {
     type PassportStatus,
 } from '../Components/helpers/passports';
 import PassportDetails, { type SendPassport } from './PassportDetails';
+import { requestPassport } from './passportRequest';
 
-const ANSWER_TIMEOUT = 30_000;
 const STATUS_COLORS: Record<PassportStatus, 'success' | 'warning' | 'error' | 'default'> = {
     ok: 'success',
     unverified: 'default',
@@ -56,13 +56,6 @@ interface DialogPassportsProps {
     onClose: () => void;
 }
 
-/** The text of an error of the adapter; an unknown one is shown as it is */
-function translateError(code: string): string {
-    const key = `passport_error_${code}`;
-    const text = I18n.t(key);
-    return text === key ? code : text;
-}
-
 /** The device passports: the list and one of them */
 export default function DialogPassports({
     socket,
@@ -83,22 +76,7 @@ export default function DialogPassports({
     const objectId = device?.id;
 
     const request = useCallback(
-        async <T,>(command: string, data: object): Promise<T> => {
-            let timer: ReturnType<typeof setTimeout> | undefined;
-            const noAnswer = new Promise<{ error: string; id?: string }>(resolve => {
-                timer = setTimeout(() => resolve({ error: 'noAnswer', id: instance }), ANSWER_TIMEOUT);
-            });
-            try {
-                const answer = await Promise.race([socket.sendTo(instance, `passport:${command}`, data), noAnswer]);
-                if (!answer || answer.error) {
-                    const text = answer?.text || translateError(String(answer?.error || 'noAnswer'));
-                    throw new Error(answer?.id ? `${answer.id}: ${text}` : text);
-                }
-                return answer as T;
-            } finally {
-                clearTimeout(timer);
-            }
-        },
+        <T,>(command: string, data: object): Promise<T> => requestPassport<T>(socket, instance, command, data),
         [socket, instance],
     );
 

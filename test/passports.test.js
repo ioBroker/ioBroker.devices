@@ -254,6 +254,49 @@ describe('device passports', () => {
             expect(passports.health()).to.deep.equal([]);
         });
 
+        it('gives a new device with another ID the place of the old one', async () => {
+            host.device(SENSOR);
+            host.device(SENSOR_2);
+            const id = await create(SENSOR, { name: 'Bath', batteryType: 'CR2032', serial: '4711' });
+            await send('addLog', { id, type: 'battery' });
+            host.alias('alias.0.Bath', `${SENSOR}.temperature`);
+            await send('link', { id, objectId: 'alias.0.Bath' });
+            expect(await code(send('replace', { id, objectId: SENSOR, nextId: 'zigbee.0.gone' }))).to.equal('noObject');
+
+            host.alias('alias.0.Bath', `${SENSOR_2}.temperature`);
+            // a part of the device is enough
+            host.objects[`${SENSOR_2}.temperature`] = { type: 'state', common: {}, native: {} };
+            const { id: nextId } = await send('replace', {
+                id,
+                objectId: SENSOR,
+                nextId: `${SENSOR_2}.temperature`,
+            });
+            let [old, next] = [await view(id), await view(nextId)];
+            expect(links(next)).to.have.members([SENSOR_2, 'alias.0.Bath']);
+            expect(next.status).to.equal('ok');
+            expect(next.replaces).to.equal(id);
+            expect(next.manual).to.deep.equal({ name: 'Bath', batteryType: 'CR2032' });
+            // the old device is still there, e.g. in a drawer
+            expect(links(old)).to.deep.equal([SENSOR]);
+            expect(old.status).to.equal('ok');
+            expect(old.replacedBy).to.equal(nextId);
+            expect(old.log).to.have.length(1);
+            host.remove(SENSOR);
+            [old, next] = [await view(id), await view(nextId)];
+            expect(old.status).to.equal('replaced');
+            expect(next.status).to.equal('ok');
+        });
+
+        it('does not take a device with a passport as the new one', async () => {
+            host.device(SENSOR);
+            host.device(SENSOR_2);
+            const id = await create(SENSOR);
+            await create(SENSOR_2);
+            expect(await code(send('replace', { id, objectId: SENSOR, nextId: SENSOR_2 }))).to.equal('taken');
+            expect(await code(send('replace', { id, objectId: SENSOR, nextId: SENSOR }))).to.equal('sameDevice');
+            expect((await list()).passports).to.have.length(2);
+        });
+
         it('takes the new address if the user says that it is the same device', async () => {
             host.shelly('shelly.0.a', MAC_A);
             const id = await create('shelly.0.a');

@@ -360,7 +360,7 @@ export class DevicePassports {
                 case 'passport:confirm':
                     return this.change(id, passport => this.confirm(passport, objectId));
                 case 'passport:replace':
-                    return this.replace(id, objectId);
+                    return this.replace(id, objectId, String(params.nextId ?? ''));
                 case 'passport:addLog':
                     return this.change(id, passport => this.addLog(passport, params, user));
                 case 'passport:deleteLog':
@@ -718,6 +718,19 @@ export class DevicePassports {
         return objectId;
     }
 
+    /** An object belongs to one passport only */
+    private assertFree(passports: Map<string, Passport>, id: string, objectId: string, keys: string[]): void {
+        for (const [otherId, other] of passports) {
+            if (
+                otherId !== id &&
+                (other.links.some(link => link.id === objectId) ||
+                    other.identifiers.some(item => keys.includes(keyOf(item))))
+            ) {
+                throw new PassportError('taken', other.manual.name || nameText(other.detected?.name) || otherId);
+            }
+        }
+    }
+
     /** Assigns an object by hand */
     private async attach(
         passport: Passport,
@@ -728,15 +741,7 @@ export class DevicePassports {
         const objectId = await this.wholeDevice(selected, world);
         const device = world.devices.get(objectId);
         const keys = (device?.identifiers || []).map(keyOf);
-        for (const [otherId, other] of passports) {
-            if (
-                otherId !== id &&
-                (other.links.some(link => link.id === objectId) ||
-                    other.identifiers.some(item => keys.includes(keyOf(item))))
-            ) {
-                throw new PassportError('taken', other.manual.name || nameText(other.detected?.name) || otherId);
-            }
-        }
+        this.assertFree(passports, id, objectId, keys);
         if (!passport.links.some(link => link.id === objectId)) {
             const now = this.host.now();
             passport.links = [
@@ -790,35 +795,50 @@ export class DevicePassports {
         addEvent(passport, { ts: this.host.now(), type: 'confirmed', id: objectId });
     }
 
-    /** Another device is in its place: it gets a passport of its own that refers to this one */
-    private async replace(id: string, objectId: string): Promise<{ id: string }> {
+    /**
+     * Another device is in its place: it gets a passport of its own that refers to this one
+     *
+     * @param id the passport of the old device
+     * @param objectId the old device
+     * @param nextId the new device, if it has another object than the old one
+     */
+    private async replace(id: string, objectId: string, nextId: string): Promise<{ id: string }> {
         const { passports, world } = await this.scanAll();
         const old = passports.get(id);
         if (!old) {
             throw new PassportError('notFound', id);
         }
         const link = this.findLink(old, objectId);
-        const identifiers = link.exchange || world.devices.get(objectId)?.identifiers || [];
+        const nextObject = nextId ? await this.wholeDevice(nextId, world) : objectId;
+        const isOther = nextObject !== objectId;
+        const identifiers = (!isOther && link.exchange) || world.devices.get(nextObject)?.identifiers || [];
         if (identifiers.some(item => old.identifiers.some(known => keyOf(known) === keyOf(item)))) {
-            throw new PassportError('sameDevice', objectId);
+            throw new PassportError('sameDevice', nextObject);
+        }
+        if (isOther) {
+            this.assertFree(passports, '', nextObject, identifiers.map(keyOf));
         }
         const now = this.host.now();
-        // what is only known by its ID, e.g. an alias, belongs to the place and not to the device
-        const moved = old.links.filter(item => item === link || !item.ids.length);
-        const nextId = randomUUID();
+        // what is only known by its ID, e.g. an alias, belongs to the place and not to the device. The old device keeps
+        // its passport as long as its object exists
+        const moved = old.links.filter(item => (item === link ? !isOther : !item.ids.length));
+        const nextPassport = randomUUID();
         const { name, place, batteryType, batteryCount } = old.manual;
         const next: Passport = {
             created: now,
             identifiers: [],
-            links: moved.map(item => ({
-                id: item.id,
-                manual: item.manual,
-                targets: item.targets,
-                ids: item === link ? identifiers.map(keyOf) : [],
-                since: now,
-            })),
+            links: [
+                ...(isOther ? [{ id: nextObject, manual: true, ids: identifiers.map(keyOf), since: now }] : []),
+                ...moved.map(item => ({
+                    id: item.id,
+                    manual: item.manual,
+                    targets: item.targets,
+                    ids: item === link ? identifiers.map(keyOf) : [],
+                    since: now,
+                })),
+            ],
             ignore: [],
-            history: [{ ts: now, type: 'created', id: objectId }],
+            history: [{ ts: now, type: 'created', id: nextObject }],
             manual: { name, place, batteryType, batteryCount },
             log: [],
             invoices: [],
@@ -827,12 +847,12 @@ export class DevicePassports {
         learn(next, identifiers);
         this.detect(next, world);
         old.links = old.links.filter(item => !moved.includes(item));
-        old.replacedBy = nextId;
-        addEvent(old, { ts: now, type: 'replaced', id: objectId });
+        old.replacedBy = nextPassport;
+        addEvent(old, { ts: now, type: 'replaced', id: nextObject });
         // the new one first: if the second step fails, nothing is lost
-        await this.store(nextId, next);
+        await this.store(nextPassport, next);
         await this.store(id, old);
-        return { id: nextId };
+        return { id: nextPassport };
     }
 
     private addLog(passport: Passport, params: Record<string, any>, user: string): void {

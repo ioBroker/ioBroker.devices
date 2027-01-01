@@ -8,12 +8,13 @@ import WidgetGeneric, {
     isNeumorphicTheme,
     formatFloat,
     TILE_INDICATORS_CLASS,
+    type IobTileGesture,
     type WidgetGenericSettings,
     type WidgetGenericProps,
     type WidgetGenericState,
 } from './Generic';
 import TouchSafeSlider from './TouchSafeSlider';
-import { IobBar, IobSegmented } from './iobControls';
+import { IobBar, IobButtonRow, IobSegmented, type IobButton } from './iobControls';
 import { TOUCH_ACTION, TouchGestureGuard } from './touchGesture';
 import { SIZE_OPTIONS_WITH_2X2 } from '../configUtils';
 import type { ConfigItemPanel } from '@iobroker/json-config';
@@ -480,9 +481,7 @@ export class WidgetDimmer<
             ) {
                 void this.setValue(this.setId, this.props.settings.valueByOn);
             } else {
-                void this.props.stateContext
-                    .getSocket()
-                    .setState(this.setId, this.state.isOn ? this.state.dimMin : this.state.dimMax);
+                void this.setValue(this.setId, this.state.isOn ? this.state.dimMin : this.state.dimMax);
             }
         }
     }
@@ -516,7 +515,7 @@ export class WidgetDimmer<
         return Math.min(100, Math.max(0, Math.round(origin.brightness + (delta / length) * 100)));
     }
 
-    private onTilePointerDown = (e: React.PointerEvent<HTMLElement>): void => {
+    private onTilePointerDown = (e: React.PointerEvent): void => {
         const axis = this.getTileAxis();
         if (this.isReadOnly || !this.gesture.start(e, axis)) {
             return;
@@ -624,11 +623,55 @@ export class WidgetDimmer<
         return this.getValueText();
     }
 
-    /**
-     * Row of the ioBroker frame (2×1): the filled bar is the slider. A light that can only be
-     * switched gets Off / On instead.
-     */
+    /** The 1×1 tile of the ioBroker frame is operated like in the other themes: tap, drag and long press */
+    protected getIobTileGesture(): IobTileGesture | null {
+        if (this.isReadOnly) {
+            return null;
+        }
+        return {
+            ref: this.gesture.ref,
+            onPointerDown: this.onTilePointerDown,
+            onPointerMove: this.onTilePointerMove,
+            onPointerUp: this.onTilePointerUp,
+            onPointerCancel: this.onTilePointerCancel,
+            onKeyDown: this.onTileKeyDown,
+            cursor: 'pointer',
+            touchAction: TOUCH_ACTION,
+        };
+    }
+
+    /** Buttons beside the control in the ioBroker frame (2×1, 2×2), like {@link renderExtraButtons} */
+    protected getIobExtraButtons(): IobButton[] {
+        return this.hasExtendedControls()
+            ? [
+                  {
+                      key: 'effect',
+                      label: <AutoFixHigh />,
+                      ariaLabel: I18n.t('wm_Effect'),
+                      onClick: () => this.setDimmerState({ dialogOpen: true }),
+                      width: 44,
+                  },
+              ]
+            : [];
+    }
+
+    /** Row of the ioBroker frame (2×1): the control and the buttons beside it */
     protected renderTileControls(): React.JSX.Element | null {
+        const control = this.renderIobControl();
+        const buttons = this.getIobExtraButtons();
+        if (!control || !buttons.length) {
+            return control;
+        }
+        return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>{control}</Box>
+                <IobButtonRow buttons={buttons} />
+            </Box>
+        );
+    }
+
+    /** The filled bar is the slider. A light that can only be switched gets Off / On instead. */
+    private renderIobControl(): React.JSX.Element | null {
         const accent = this.getAccentColor() || '#FFC24B';
         if (!this.setId) {
             if (!this.onSetId) {

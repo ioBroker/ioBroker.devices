@@ -4,7 +4,7 @@
  * Pure, dependency-free logic (type-only imports) so it can be unit tested without a DOM or a
  * bundler — see `test/acl.test.js`. The model and the rules are specified in `PERMISSIONS.md`.
  */
-import type { AclLevel, WmAcl } from '../../../packages/dm-widgets/src/types';
+import type { AclLevel, CustomWidgetBase, WmAcl } from '../../../packages/dm-widgets/src/types';
 
 export type { AclLevel, WmAcl };
 
@@ -143,6 +143,48 @@ export const ALLOW_ALL: AclResolver = {
     categoryLevel: () => 'control',
     widgetLevel: () => 'control',
 };
+
+/**
+ * Level of the tile of a device in the category it is shown in, which is not always its own one.
+ *
+ * Its own category counts: a favourite is only a view onto it, and a device of a read-only room stays read-only where
+ * it is shown additionally (`extraParents`). Only if its own category is hidden, the one it is shown in takes over.
+ *
+ * @param acl Resolver of the user
+ * @param rules Rules of the device
+ * @param ownCategoryId Category of the device
+ * @param shownInId Category the tile is shown in
+ * @returns The level of the tile
+ */
+export function tileLevel(
+    acl: AclResolver,
+    rules: WmAcl | undefined,
+    ownCategoryId: string | undefined,
+    shownInId: string,
+): AclLevel {
+    const level = acl.widgetLevel(rules, ownCategoryId);
+    return level === 'hidden' ? acl.widgetLevel(rules, shownInId) : level;
+}
+
+/**
+ * Level of a custom tile.
+ *
+ * A plugin is code of another adapter with its own way to the states, so nothing keeps it from writing: where it may
+ * only be read, it is hidden. A web component is told that it must not write (`editMode`), so it stays.
+ *
+ * @param acl Resolver of the user
+ * @param widget The custom tile
+ * @param categoryId Category that the tile belongs to
+ * @returns The level of the tile
+ */
+export function customTileLevel(
+    acl: AclResolver,
+    widget: Pick<CustomWidgetBase, 'type' | 'acl'>,
+    categoryId: string | undefined,
+): AclLevel {
+    const level = acl.widgetLevel(widget.acl, categoryId);
+    return level === 'read' && widget.type === 'plugin' ? 'hidden' : level;
+}
 
 /**
  * Build a resolver for one subject.

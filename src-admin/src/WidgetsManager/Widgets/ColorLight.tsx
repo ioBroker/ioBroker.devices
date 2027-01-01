@@ -17,6 +17,7 @@ import {
     type WidgetDimmerState,
 } from './Dimmer';
 import { hexToRgb, rgbToHex, hsvToRgb, rgbToHsv, ctToRgb, rgbToCie, cieToRgb } from './colorUtils';
+import type { IobButton } from './iobControls';
 import ColorLightDialog, { isSamePreset, type ColorLightPreset } from './ColorLightDialog';
 import type { ConfigItemPanel } from '@iobroker/json-config';
 
@@ -492,9 +493,7 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
             void this.setValue(this.onSetId, !this.state.isOn);
         } else if (this.setId) {
             const onPercent = this.props.settings?.onBrightness ?? 100;
-            void this.props.stateContext
-                .getSocket()
-                .setState(this.setId, this.state.isOn ? this.state.dimMin : this.percentToRaw(onPercent));
+            void this.setValue(this.setId, this.state.isOn ? this.state.dimMin : this.percentToRaw(onPercent));
         }
     }
 
@@ -770,6 +769,31 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
         );
     }
 
+    protected getIobExtraButtons(): IobButton[] {
+        return [
+            {
+                key: 'color',
+                label: (
+                    <Box
+                        component="span"
+                        sx={theme => ({
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            backgroundColor: this.state.color,
+                            border: `1px solid ${alpha(theme.palette.text.primary, 0.3)}`,
+                            opacity: this.isTileActive() ? 1 : 0.55,
+                        })}
+                    />
+                ),
+                ariaLabel: I18n.t('wm_Color'),
+                onClick: this.openDialog,
+                width: 44,
+            },
+            ...super.getIobExtraButtons(),
+        ];
+    }
+
     /** Swatch of a saved state and, if the button is wide enough, its brightness */
     private static renderSceneLabel(scene: ColorLightPreset): React.JSX.Element {
         const swatch = sceneSwatch(scene);
@@ -933,6 +957,11 @@ export class WidgetColorLight extends WidgetDimmer<WidgetColorLightState, ColorL
 
     renderCompact(): React.JSX.Element {
         return this.withLongPressHint(super.renderCompact());
+    }
+
+    /** 1×1 in the ioBroker themes */
+    renderIobCompact(): React.JSX.Element {
+        return this.withLongPressHint(super.renderIobCompact());
     }
 
     /** 1×½: the tile of the dimmer, a long press opens the color dialog as on the 1×1 tile */

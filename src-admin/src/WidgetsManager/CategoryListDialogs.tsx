@@ -2,7 +2,7 @@ import React from 'react';
 import { I18n, type IobTheme } from '@iobroker/gui-components';
 import { Types } from '@iobroker/type-detector';
 
-import Category from './Category';
+import { getWidgetComponent } from './widgetComponents';
 import WidgetSettingsDialog from './WidgetSettingsDialog';
 import AclMatrixDialog from './AclMatrixDialog';
 import CategorySettingsDialog, {
@@ -26,6 +26,7 @@ import WidgetGeneric, { widgetSupportsSmallSize } from './Widgets/Generic';
 import type StateContext from './StateContext';
 import type { LoadedWebComponent } from '@iobroker/web-components';
 import { withoutComponentsOfPlugins } from './webComponents';
+import { FAVORITES_CATEGORY } from './categoryIds';
 
 /** Widget types whose settings offer a separate icon for the active state */
 const ALARM_ICON_TYPES = new Set<Types>([
@@ -167,7 +168,7 @@ function CategoryListDialogs(props: CategoryListDialogsProps): React.JSX.Element
     const categoryOptions = React.useMemo(() => {
         const opts: Array<{ id: string; label: string; icon?: string }> = [];
         // Add Favorites option
-        opts.push({ id: '__favorites__', label: I18n.t('wm_Favorites'), icon: '⭐' });
+        opts.push({ id: FAVORITES_CATEGORY, label: I18n.t('wm_Favorites'), icon: '⭐' });
         // Add all non-root categories
         for (const cat of categories) {
             if (String(cat.id) === rootCategory) {
@@ -180,7 +181,7 @@ function CategoryListDialogs(props: CategoryListDialogsProps): React.JSX.Element
     }, [categories, rootCategory, getCategoryName]);
 
     const Widget = settingsWidget
-        ? Category.getWidgetComponent(settingsWidget.control?.type, settingsWidget.control?.states)
+        ? getWidgetComponent(settingsWidget.control?.type, settingsWidget.control?.states)
         : undefined;
     const isAlarmType = settingsWidget?.control?.type ? ALARM_ICON_TYPES.has(settingsWidget.control.type) : false;
 
@@ -252,6 +253,9 @@ function CategoryListDialogs(props: CategoryListDialogsProps): React.JSX.Element
                 categoryOptions={categoryOptions}
                 onOpenAclMatrix={() => setAclMatrixOpen(true)}
                 multiUser={multiUser}
+                hasPlugins={Object.values(categorySettings).some(cs =>
+                    cs.customWidgets?.some(w => w.type === 'plugin'),
+                )}
                 statusCandidates={categorySettingsCandidates}
             />
             <CustomWidgetDialog

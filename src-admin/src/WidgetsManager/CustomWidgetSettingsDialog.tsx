@@ -331,6 +331,7 @@ export default function CustomWidgetSettingsDialog(props: CustomWidgetSettingsDi
                     acl={acl}
                     onChange={setAcl}
                     stateContext={stateContext}
+                    hint={widgetDef.type === 'plugin' ? I18n.t('wm_acl_plugin_hint') : undefined}
                 />
             </DialogContent>
             {/* Stays mounted while the permissions tab is shown: JsonConfigComponent builds its

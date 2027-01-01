@@ -47,6 +47,8 @@ export default class StateContext {
     /** Preset of the widget GUI (`wmTheme`, resolved) and its palette mode */
     private _wmPreset: string | null = null;
     private _wmMode: 'dark' | 'light' = 'dark';
+    /** Shows the user that the value of a widget could not be written */
+    private writeErrorHandler: ((widgetName: string, error: unknown) => void) | null = null;
 
     constructor(props: {
         socket: Connection;
@@ -407,6 +409,15 @@ export default class StateContext {
                 delete this.states[id];
             }
         }
+    }
+
+    setWriteErrorHandler(handler: ((widgetName: string, error: unknown) => void) | null): void {
+        this.writeErrorHandler = handler;
+    }
+
+    /** The value of a widget could not be written, see `writeWithFeedback` */
+    reportWriteError(widgetName: string, error: unknown): void {
+        this.writeErrorHandler?.(widgetName, error);
     }
 
     getSocket(): Connection {

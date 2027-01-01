@@ -34,6 +34,7 @@ import {
     OpenInNew as IconExtended,
     HelpOutlined as IconHelpOutline,
     ImportExport as ImportExportIcon,
+    SwapHoriz as IconReplace,
     Clear as ClearIcon,
 } from '@mui/icons-material';
 import { AiOutlineEdit as IconEditStates } from 'react-icons/ai';
@@ -385,10 +386,12 @@ interface DialogEditDeviceProps {
      * The device was created a moment ago and has not been saved yet. The editor is then the second
      * step of the wizard: Save confirms the creation as it is, so it is enabled even before anything
      * was changed, and the other button reads Cancel and takes the creation back (see
-     * `ListDevices.discardCreatedDevice`). Without this flag an untouched fresh device only offered
+     * `discardCreatedDevice`). Without this flag an untouched fresh device only offered
      * a disabled Save and a "Close" button that would have discarded it.
      */
     isNew?: boolean;
+    /** Leaves the editor and gives the aliases the datapoints of another device */
+    onReplace?: () => void;
 }
 
 interface DialogEditDeviceState {
@@ -2404,7 +2407,18 @@ class DialogEditDevice extends React.Component<DialogEditDeviceProps, DialogEdit
                         </TabPanel>
                     ) : null}
                 </DialogContent>
-                <DialogActions>
+                <DialogActions style={{ flexWrap: 'wrap', rowGap: 8 }}>
+                    {this.props.onReplace && !this.props.isNew ? (
+                        <Button
+                            style={{ marginRight: 'auto' }}
+                            // The unsaved changes would be lost
+                            disabled={!nothingChanged || this.state.startTheProcess}
+                            onClick={this.props.onReplace}
+                            startIcon={<IconReplace />}
+                        >
+                            {I18n.t('replace_title')}
+                        </Button>
+                    ) : null}
                     <Button
                         variant="contained"
                         disabled={okDisabled}

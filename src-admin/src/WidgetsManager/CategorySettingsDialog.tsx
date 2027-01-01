@@ -26,8 +26,10 @@ import type { CustomWidgetBase, WmAcl } from '../../../packages/dm-widgets/src/i
 import type { WidgetGroup } from './groupUtils';
 import IconPickerDialog from './IconPickerDialog';
 import AclEditor, { EditorsEditor } from './AclEditor';
+import { isSameAcl } from './roomSettings';
 import { loadSettingsTab, storeSettingsTab } from './settingsTab';
 import type StateContext from './StateContext';
+import { FAVORITES_CATEGORY, ROOT_CATEGORY } from './categoryIds';
 
 /** How a tile paints its own surface, independent of any background image. */
 export type TileStyleId = 'gradient' | 'flat' | 'glass';
@@ -153,6 +155,8 @@ interface CategorySettingsDialogProps {
     onOpenAclMatrix?: () => void;
     /** Whether the multi-user permissions are switched on (read from the root category) */
     multiUser?: boolean;
+    /** Whether there are tiles of other adapters, which are hidden at "read" */
+    hasPlugins?: boolean;
 }
 
 /** Value the dialog shows when a setting is unset — differing only in that is not an edit. */
@@ -231,8 +235,27 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
 
+    /** The category whose settings are being edited, with its stored permissions */
+    const editedRef = useRef<{ categoryId: string; acl?: WmAcl } | null>(null);
+
     useEffect(() => {
-        if (open) {
+        if (!open) {
+            editedRef.current = null;
+        } else if (editedRef.current?.categoryId === categoryId) {
+            // The settings changed below the open dialog: the overview matrix set permissions, or the list was loaded
+            // again. Take over what is not edited here and keep the edits made so far.
+            const aclChanged = !isSameAcl(editedRef.current.acl, settings.acl);
+            editedRef.current.acl = settings.acl;
+            setLocal(prev => ({
+                ...prev,
+                ...(aclChanged ? { acl: settings.acl } : undefined),
+                customWidgets: settings.customWidgets,
+                widgetOrder: settings.widgetOrder,
+                widgetGroups: settings.widgetGroups,
+                widgetsGrouped: settings.widgetsGrouped,
+            }));
+        } else {
+            editedRef.current = { categoryId, acl: settings.acl };
             // Reopen on the tab last used anywhere — setting up permissions means walking through
             // many categories in a row, and landing on the settings every time costs a click each.
             setTab(loadSettingsTab(!!props.multiUser));
@@ -251,7 +274,7 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
         // `props.multiUser` is deliberately not a dependency: it is only read when the dialog opens,
         // and re-running this effect would throw away the edits made so far.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [settings, open, categoryName, stateContext.imagePrefix]);
+    }, [settings, open, categoryId, categoryName, stateContext.imagePrefix]);
 
     const processImage = useCallback(
         async (dataUrl: string): Promise<void> => {
@@ -456,10 +479,11 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
         }
     }, [open, stopCamera]);
 
-    const isRoot = categoryId === '__root__';
+    const isRoot = categoryId === ROOT_CATEGORY;
     // On the root the switch is edited in this very dialog, so follow the local value — the tab
     // must appear the moment it is turned on.
-    const multiUser = isRoot ? !!local.multiUser : !!props.multiUser;
+    // The favorites have no permissions of their own: each widget brings those of its room
+    const multiUser = isRoot ? !!local.multiUser : !!props.multiUser && categoryId !== FAVORITES_CATEGORY;
 
     const hasChanges = settingsDiffer(local, settings, isRoot, categoryName);
 
@@ -492,7 +516,9 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                         acl={local.acl}
                         onChange={acl => setLocal(prev => ({ ...prev, acl }))}
                         stateContext={stateContext}
-                        hint={I18n.t('wm_acl_category_hint')}
+                        hint={[I18n.t('wm_acl_category_hint'), props.hasPlugins ? I18n.t('wm_acl_plugin_hint') : '']
+                            .filter(text => text)
+                            .join(' ')}
                     />
                     {/* Who may configure at all — a single global setting, only on the root */}
                     {isRoot ? (

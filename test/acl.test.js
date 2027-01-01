@@ -20,7 +20,8 @@ function loadAcl() {
     return mod.exports;
 }
 
-const { createAclResolver, resolveForSubject, resolveLevel, isEditor, ALLOW_ALL } = loadAcl();
+const { createAclResolver, resolveForSubject, resolveLevel, isEditor, tileLevel, customTileLevel, ALLOW_ALL } =
+    loadAcl();
 
 const KIDS = 'system.group.kids';
 const USERS = 'system.group.user';
@@ -182,6 +183,55 @@ describe('WidgetsManager ACL', () => {
             expect(createAclResolver(categories, lena).canEdit).to.be.false;
             expect(createAclResolver(categories, lena, { groups: [KIDS] }).canEdit).to.be.true;
             expect(ALLOW_ALL.canEdit).to.be.true;
+        });
+    });
+
+    describe('level of a tile', () => {
+        const READ = { groups: { [KIDS]: 'read' } };
+        const CONTROL = { groups: { [KIDS]: 'control' } };
+        const resolver = createAclResolver(
+            [
+                { id: '__root__' },
+                { id: 'guarded', parent: '__root__', acl: READ },
+                { id: 'free', parent: '__root__' },
+                { id: 'secret', parent: '__root__', acl: { groups: { [KIDS]: 'hidden' } } },
+            ],
+            lena,
+        );
+
+        it('keeps a favourite read-only if its room is', () => {
+            expect(tileLevel(resolver, undefined, 'guarded', '__favorites__')).to.equal('read');
+            expect(tileLevel(resolver, CONTROL, 'guarded', '__favorites__')).to.equal('control');
+            expect(tileLevel(resolver, undefined, 'free', '__favorites__')).to.equal('control');
+        });
+
+        it('takes the own rule of a device out of a hidden room', () => {
+            expect(tileLevel(resolver, READ, 'secret', 'free')).to.equal('read');
+            expect(tileLevel(resolver, CONTROL, 'secret', 'free')).to.equal('control');
+        });
+
+        it('takes the room it is shown in for a device of a hidden room without a rule', () => {
+            expect(tileLevel(resolver, undefined, 'secret', 'guarded')).to.equal('read');
+            expect(tileLevel(resolver, undefined, 'secret', 'free')).to.equal('control');
+            expect(tileLevel(resolver, undefined, 'secret', 'secret')).to.equal('hidden');
+        });
+
+        it('does not let a device of a read-only room be used in another one', () => {
+            expect(tileLevel(resolver, undefined, 'guarded', 'free')).to.equal('read');
+        });
+
+        it('hides a plugin that may only be read', () => {
+            expect(customTileLevel(resolver, { type: 'plugin' }, 'guarded')).to.equal('hidden');
+            expect(customTileLevel(resolver, { type: 'plugin', acl: READ }, 'free')).to.equal('hidden');
+            expect(customTileLevel(resolver, { type: 'plugin', acl: CONTROL }, 'guarded')).to.equal('control');
+            expect(customTileLevel(resolver, { type: 'plugin' }, 'free')).to.equal('control');
+            expect(customTileLevel(ALLOW_ALL, { type: 'plugin', acl: READ }, 'guarded')).to.equal('control');
+        });
+
+        it('shows the other tiles that may only be read', () => {
+            expect(customTileLevel(resolver, { type: 'webComponent' }, 'guarded')).to.equal('read');
+            expect(customTileLevel(resolver, { type: 'clock', acl: READ }, 'free')).to.equal('read');
+            expect(customTileLevel(resolver, { type: 'clock' }, 'secret')).to.equal('hidden');
         });
     });
 });

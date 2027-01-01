@@ -113,6 +113,31 @@ export function cieToRgb(x: number, y: number, brightness = 1): [number, number,
     ];
 }
 
+/**
+ * The color of a light from the values of its states
+ *
+ * @param values The values by the name of the state, e.g. `RGB`, `HUE`
+ * @returns The color as `#rrggbb`, or null if the values hold none
+ */
+export function valuesToHex(values: Record<string, unknown>): string | null {
+    const rgb = values.RGB ?? values.RGBW;
+    const text = typeof rgb === 'string' ? /^#?([\da-f]{6})/i.exec(rgb) : null;
+    if (text) {
+        return `#${text[1].toLowerCase()}`;
+    }
+    const channels = [values.RED, values.GREEN, values.BLUE];
+    if (channels.every(channel => typeof channel === 'number')) {
+        const [r, g, b] = channels.map(channel => Math.max(0, Math.min(255, Math.round(channel))));
+        return rgbToHex(r, g, b);
+    }
+    if (typeof values.HUE === 'number') {
+        const saturation = typeof values.SATURATION === 'number' ? values.SATURATION : 100;
+        return rgbToHex(...hsvToRgb(values.HUE, saturation / 100, 1));
+    }
+    const [x, y] = typeof values.CIE === 'string' ? values.CIE.split(',').map(part => parseFloat(part)) : [];
+    return x >= 0 && y > 0 ? rgbToHex(...cieToRgb(x, y)) : null;
+}
+
 /** Color temperature (Kelvin) to approximate RGB */
 export function ctToRgb(kelvin: number): [number, number, number] {
     const temp = kelvin / 100;
