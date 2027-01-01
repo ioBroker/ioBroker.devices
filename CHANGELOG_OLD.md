@@ -1,4 +1,9 @@
 # Older changes
+## 4.4.6 (2026-12-12)
+* (@GermanBluefox) Widgets: the themes "ioBroker Dark" and "ioBroker Light" are at the top of the theme list
+* (@GermanBluefox) Widgets: blinds in the ioBroker themes: the symbol has the size of the other symbols on a round plate again (it was bigger and oval and pushed the position onto the name), and the 1×1 and 1×½ tiles are worked as in the other themes: drag up/down (curtain: sideways) to set the position, tap to open, stop or close
+* (@GermanBluefox) Widgets: the buttons for the background image (upload, camera, browse) keep the width of their text in a narrow settings dialog and wrap to a second line, instead of the text running over the frame
+
 ## 4.4.5 (2026-12-12)
 * (@GermanBluefox) Widgets: the texts of the sphere widget no longer grow beyond the tile; a long alarm text such as "Alarm: Wohnzimmer" ends with "…" instead of being cut off
 * (@GermanBluefox) Widgets: rooms get the modern line icons of gui-components that fit their name (sofa for the living room, pot for the kitchen, bed, bath, car, trees and more, also in English, Russian and other languages); in the ioBroker themes each kind of room has its own colour. The dated room icons of the admin give way to them, pictures and emojis picked by the user stay
