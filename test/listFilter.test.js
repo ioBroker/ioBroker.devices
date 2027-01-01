@@ -113,10 +113,7 @@ describe('filter of the device list', () => {
     });
 
     it('shows a device that contains the hit', () => {
-        const items = [
-            { ...folder('alias.0.Plug'), type: 'device' },
-            channel('alias.0.Plug.Outlet', 'alias.0.Plug'),
-        ];
+        const items = [{ ...folder('alias.0.Plug'), type: 'device' }, channel('alias.0.Plug.Outlet', 'alias.0.Plug')];
         const { shown, opened } = run({ text: 'outlet' }, items);
         expect(shown).to.deep.equal(['alias.0.Plug', 'alias.0.Plug.Outlet']);
         expect(opened).to.deep.equal(['alias.0.Plug']);

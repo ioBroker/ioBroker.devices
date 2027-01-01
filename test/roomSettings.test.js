@@ -54,7 +54,13 @@ describe('WidgetsManager settings of a room', () => {
     });
 
     it('changes nothing but the permissions', () => {
-        const previous = { enabled: true, image: 'x', widgetOrder: ['a'], showEmpty: true, customWidgets: [{ id: 'c' }] };
+        const previous = {
+            enabled: true,
+            image: 'x',
+            widgetOrder: ['a'],
+            showEmpty: true,
+            customWidgets: [{ id: 'c' }],
+        };
         assert.deepEqual(writeRoomAcl(previous, KIDS), { ...previous, acl: KIDS });
         assert.deepEqual(writeRoomAcl({ ...previous, acl: KIDS }, undefined), previous);
         assert.deepEqual(writeRoomAcl({ ...previous, acl: KIDS }, {}), previous);
