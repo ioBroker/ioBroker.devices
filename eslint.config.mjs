@@ -22,6 +22,7 @@ export default [
             'test/**/*',
             'build/**/*',
             'tasks.js',
+            'tools/**/*',
             'tmp/**/*',
             'www/**/*',
             '.**/*',

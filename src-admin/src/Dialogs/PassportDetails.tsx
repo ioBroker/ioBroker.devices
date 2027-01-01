@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     Alert,
@@ -26,6 +26,7 @@ import {
 } from '@mui/icons-material';
 import { DialogSelectID, I18n, type AdminConnection, type IobTheme } from '@iobroker/gui-components';
 
+import { loadBatteryLibrary, proposeBatteries, type BatteryEntry } from '../Components/helpers/batteryLibrary';
 import {
     MAX_FILE,
     formatDate,
@@ -111,7 +112,28 @@ export default function PassportDetails({
         null,
     );
     const [selecting, setSelecting] = useState(false);
+    const [batteries, setBatteries] = useState<BatteryEntry[]>([]);
     const fileInput = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        let closed = false;
+        loadBatteryLibrary()
+            .then(library => !closed && setBatteries(library))
+            .catch((e: unknown) => console.warn(`Cannot load the batteries: ${String(e)}`));
+        return () => {
+            closed = true;
+        };
+    }, []);
+
+    const manufacturer = form.manufacturer.trim() || detected?.manufacturer;
+    const model = form.model.trim() || detected?.model;
+    const proposals = useMemo(() => proposeBatteries(batteries, manufacturer, model), [batteries, manufacturer, model]);
+
+    const edit = (changes: Partial<PassportForm>): void => {
+        const next = { ...form, ...changes };
+        setForm(next);
+        onChanged(!isSameForm(next, saved));
+    };
 
     const field = (
         name: keyof PassportForm,
@@ -134,11 +156,7 @@ export default function PassportDetails({
                     : undefined)
             }
             slotProps={{ inputLabel: options.hint || options.type === 'date' ? { shrink: true } : undefined }}
-            onChange={e => {
-                const next = { ...form, [name]: e.target.value };
-                setForm(next);
-                onChanged(!isSameForm(next, saved));
-            }}
+            onChange={e => edit({ [name]: e.target.value })}
         />
     );
 
@@ -273,6 +291,32 @@ export default function PassportDetails({
         </div>
     );
 
+    /** What the library knows about this model. It may be wrong, so the user has to take it over */
+    const renderBatteries = (): React.JSX.Element | null =>
+        proposals.length && !form.batteryType.trim() ? (
+            <div style={styles.line}>
+                <IconBattery color="primary" />
+                {`${I18n.t('passport_batteryProposal')}:`}
+                {proposals.map(({ type, count }) => {
+                    const name = count ? type : I18n.t(`passport_battery${type}`);
+                    return (
+                        <Button
+                            key={`${type} ${count}`}
+                            variant="outlined"
+                            size="small"
+                            // the names of the batteries are no words
+                            style={{ textTransform: 'none' }}
+                            startIcon={<IconAdd />}
+                            onClick={() => edit({ batteryType: name, batteryCount: String(count ?? '') })}
+                        >
+                            {count ? `${count} x ${name}` : name}
+                        </Button>
+                    );
+                })}
+                <span style={{ ...styles.small, opacity: 0.7 }}>{I18n.t('passport_batteryProposal_help')}</span>
+            </div>
+        ) : null;
+
     const isFormValid = isCount(form.batteryCount) && isWebUrl(form.manualUrl);
     const warrantyOver = !!saved.warrantyEnd && saved.warrantyEnd === form.warrantyEnd && saved.warrantyEnd < today();
 
@@ -300,6 +344,7 @@ export default function PassportDetails({
                     })}
                     {field('manualUrl', { valid: isWebUrl(form.manualUrl) })}
                 </div>
+                {renderBatteries()}
                 {field('notes', { multiline: true })}
                 <div style={styles.line}>
                     <Button

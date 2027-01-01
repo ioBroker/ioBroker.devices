@@ -162,6 +162,8 @@ When a battery has to be changed, nobody knows which type is in the device or wh
 
 What the adapter of the device tells (e.g. the model) is shown as detected. What you enter has priority and is never overwritten. The end of the warranty is not calculated from the date of purchase.
 
+If the field for the battery type is empty and the model is known, the passport suggests the batteries, e.g. "2 x AAA". A click enters them, and you can change them before you save. The suggestions come from the open library of [Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes), which is a part of this adapter: nothing is sent to the internet. They may be wrong, so compare them with the device. There is no suggestion if the model is a collective name for different devices, like `TS0601` of Tuya. If the adapter does not tell the model, enter it: the suggestion appears right away.
+
 **Only administrators can see and change the passports and open the invoices.**
 
 #### Which device a passport belongs to
@@ -326,6 +328,10 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+* (@GermanBluefox) Device passports: type and number of the batteries are suggested by the model of the device (data of Battery Notes)
+* (@GermanBluefox) Device passports: the model of the Bluetooth devices of Shelly and of Hue devices is detected
+
 ### 4.5.1 (2027-01-01)
 * (@GermanBluefox) Added a QR code that sets up the app ioBroker Visu with the connection and the devices: button in the toolbar
 * (@GermanBluefox) Updated axios to 1.23.0 (security fixes)
@@ -405,6 +411,31 @@ The Aura themes of the widgets take their look - the palette, the shadows and th
 MIT License
 
 Copyright (c) 2026 krystianokris
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The suggested batteries of the device passports come from the library of
+[Battery Notes](https://github.com/andrew-codechimp/HA-Battery-Notes), published under the MIT License:
+
+MIT License
+
+Copyright (c) 2023-2026 Andrew Jackson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

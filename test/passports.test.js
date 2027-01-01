@@ -66,10 +66,9 @@ class FakeHost {
         );
     }
     async getStates(pattern) {
-        const [start, end] = pattern.split('*');
-        return Object.fromEntries(
-            Object.entries(this.states).filter(([id]) => id.startsWith(start) && id.endsWith(end)),
-        );
+        const parts = pattern.split('*').map(part => part.replace(/[.]/g, '\\.'));
+        const regex = new RegExp(`^${parts.join('.*')}$`);
+        return Object.fromEntries(Object.entries(this.states).filter(([id]) => regex.test(id)));
     }
     async subscribeStates(pattern) {
         this.subscribed.push(pattern);
@@ -141,6 +140,20 @@ describe('device passports', () => {
         host = new FakeHost();
         passports = new DevicePassports(host);
         await passports.start();
+    });
+
+    it('does not take the weather station of Shelly for a thermometer', async () => {
+        const ids = ['shelly.0.ble.a8:03:2a:b1:23:44', 'shelly.0.ble.a8:03:2a:b1:23:80'];
+        for (const id of ids) {
+            host.device(id);
+            host.states[`${id}.temperature`] = { val: 20 };
+            host.states[`${id}.humidity`] = { val: 50 };
+        }
+        host.states[`${ids[1]}.gust_speed`] = { val: 1.1 };
+        const thermometer = await view(await create(ids[0]));
+        const station = await view(await create(ids[1]));
+        expect(thermometer.detected.model).to.equal('BLU H&T');
+        expect(station.detected.model).to.equal('BLU Outdoor Weather Station');
     });
 
     describe('acceptance criteria', () => {
@@ -514,6 +527,27 @@ describe('device passports', () => {
             expect(get('ble.0.x', { address: MAC_A, addressType: 'public' })).to.deep.equal([`mac::${MAC_A}`]);
             expect(get('onvif.0.192_168_1_5_8000')).to.deep.equal([]);
             expect(get('constructor.0.x')).to.deep.equal([]);
+        });
+
+        it('knows the model of a Bluetooth device of Shelly by its states', () => {
+            const get = states => {
+                const id = 'shelly.0.ble.a8:03:2a:b1:23:44';
+                const info = describeDevice(id, { native: {}, common: {} }, undefined, states);
+                return [info.manufacturer, info.model];
+            };
+            // most of them have a button too
+            expect(get(['battery', 'button_1', 'motion'])).to.deep.equal(['Shelly', 'BLU Motion']);
+            expect(get(['rotation', 'button_1', 'window'])).to.deep.equal(['Shelly', 'BLU Door/Window']);
+            expect(get(['button_1', 'button_2', 'button_3', 'button_4'])).to.deep.equal(['Shelly', 'BLU RC Button 4']);
+            expect(get(['button_1', 'battery'])).to.deep.equal(['Shelly', 'BLU Button']);
+            expect(get(['battery', 'pid'])).to.deep.equal(['Shelly', undefined]);
+            expect(get(undefined)).to.deep.equal(['Shelly', undefined]);
+        });
+
+        it('knows the model of a Hue device', () => {
+            const native = { data: { product_data: { model_id: 'SOC001', manufacturer_name: 'Signify' } } };
+            const { manufacturer, model } = describeDevice('hue.0.abc', { native, common: {} });
+            expect([manufacturer, model]).to.deep.equal(['Signify', 'SOC001']);
         });
 
         it('keeps the address of a device that is listed twice by its own adapter', () => {

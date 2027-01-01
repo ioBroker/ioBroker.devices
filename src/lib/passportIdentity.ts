@@ -132,6 +132,21 @@ export function normalizeSerial(value: unknown): string | undefined {
 const text = (...values: unknown[]): string | undefined =>
     values.find((value): value is string => typeof value === 'string' && !!value.trim())?.trim();
 
+/**
+ * The Shelly adapter writes no model for its Bluetooth devices, but they have only the states that they have sent. The
+ * icon tells less: it is chosen after the first message, and that may be only the button of a motion sensor.
+ */
+const SHELLY_BLE: [state: string, model: string][] = [
+    ['gust_speed', 'BLU Outdoor Weather Station'],
+    ['motion', 'BLU Motion'],
+    ['window', 'BLU Door/Window'],
+    ['humidity', 'BLU H&T'],
+    // also the wall switch, which sends the same
+    ['button_4', 'BLU RC Button 4'],
+    // Button1 and Button Tough 1
+    ['button_1', 'BLU Button'],
+];
+
 type Extracted = Pick<DeviceInfo, 'manufacturer' | 'model' | 'serial' | 'mayBeShared'> & {
     identifiers: (Identifier | undefined)[];
 };
@@ -150,7 +165,13 @@ const scoped = (kind: IdentifierKind, scope: string, value: unknown): Identifier
  */
 const ADAPTERS: Record<
     string,
-    (path: string, native: Record<string, any>, common: Record<string, any>, macState: unknown) => Extracted | null
+    (
+        path: string,
+        native: Record<string, any>,
+        common: Record<string, any>,
+        macState: unknown,
+        states: string[],
+    ) => Extracted | null
 > = {
     zigbee: (path, native, common) => {
         const ieee = normalizeIeee(path) || normalizeIeee(native.id);
@@ -169,9 +190,13 @@ const ADAPTERS: Record<
         };
     },
     // the ID contains the MQTT client ID, which the user can change; the MAC is in a state
-    shelly: (path, _native, _common, macState) =>
+    shelly: (path, _native, _common, macState, states) =>
         path.startsWith('ble.')
-            ? { identifiers: [mac(path.slice(4))] }
+            ? {
+                  identifiers: [mac(path.slice(4))],
+                  manufacturer: 'Shelly',
+                  model: SHELLY_BLE.find(([state]) => states.includes(state))?.[1],
+              }
             : { identifiers: [mac(macState)], manufacturer: 'Shelly', model: text(path.split('#')[0]) },
     // a device behind a gateway may have the MAC of the gateway
     tuya: (_path, native) => ({
@@ -186,6 +211,12 @@ const ADAPTERS: Record<
         model: text(native.productId, native.productLabel),
         serial: normalizeSerial(native.serialNumber),
     }),
+    hue: (_path, native) => ({
+        identifiers: [mac(native.mac)],
+        manufacturer: text(native.data?.product_data?.manufacturer_name),
+        model: text(native.data?.product_data?.model_id, native.modelid),
+        mayBeShared: true,
+    }),
     // other addresses than the public ones may be random
     ble: (_path, native) => ({ identifiers: [native.addressType === 'public' ? mac(native.address) : undefined] }),
 };
@@ -196,15 +227,21 @@ const ADAPTERS: Record<
  * @param id ID of the object, e.g. `zigbee.0.00158d0001a2b3c4`
  * @param obj the object
  * @param macState value of the state `mac` of a Shelly
+ * @param states names of the states of a Bluetooth device of Shelly
  * @returns null if it is no physical device
  */
-export function describeDevice(id: string, obj: ioBroker.Object, macState?: unknown): DeviceInfo | null {
+export function describeDevice(
+    id: string,
+    obj: ioBroker.Object,
+    macState?: unknown,
+    states: string[] = [],
+): DeviceInfo | null {
     const [adapter, , ...rest] = id.split('.');
     const native = obj.native || {};
     const common = (obj.common || {}) as Record<string, any>;
     const extract = Object.prototype.hasOwnProperty.call(ADAPTERS, adapter) ? ADAPTERS[adapter] : undefined;
     const extracted: Extracted | null = extract
-        ? extract(rest.join('.'), native, common, macState)
+        ? extract(rest.join('.'), native, common, macState, states)
         : {
               identifiers: [
                   mac(native.mac ?? native.MAC ?? native.macAddress),

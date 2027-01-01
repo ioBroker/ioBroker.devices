@@ -157,6 +157,8 @@ export const ADMIN_ACL = {
 
 /** The MAC addresses of the Shellys are only in states */
 export const MAC_STATES = 'shelly.*.mac';
+/** What a Bluetooth device of Shelly is can only be seen by its states */
+const BLE_STATES = 'shelly.*.ble.*';
 /** After a change of an object: pairing writes many of them */
 const SCAN_DELAY = 5_000;
 const MAX_TEXT = 200;
@@ -464,11 +466,17 @@ export class DevicePassports {
     }
 
     private async readWorld(passports: Map<string, Passport>): Promise<World> {
-        const [objects, macs, aliasStates] = await Promise.all([
+        const [objects, macs, bleStates, aliasStates] = await Promise.all([
             this.host.listObjects('device', ''),
             this.host.getStates(MAC_STATES),
+            this.host.getStates(BLE_STATES),
             this.host.listObjects('state', 'alias.'),
         ]);
+        const namesOfStates: Record<string, string[]> = {};
+        for (const id of Object.keys(bleStates)) {
+            const pos = id.lastIndexOf('.');
+            (namesOfStates[id.slice(0, pos)] ||= []).push(id.slice(pos + 1));
+        }
         const devices: DeviceInfo[] = [];
         const isDevice = (id: string): boolean =>
             id.split('.').length > 2 && !/^(system|alias|linkeddevices|devices|0_userdata|enum|script)\./.test(id);
@@ -480,7 +488,10 @@ export class DevicePassports {
         };
         for (const [id, obj] of Object.entries(objects)) {
             // a device in a device is a part of it
-            const info = isDevice(id) && !hasParent(id) ? describeDevice(id, obj, macs[`${id}.mac`]?.val) : null;
+            const info =
+                isDevice(id) && !hasParent(id)
+                    ? describeDevice(id, obj, macs[`${id}.mac`]?.val, namesOfStates[id])
+                    : null;
             if (info) {
                 devices.push(info);
             }
