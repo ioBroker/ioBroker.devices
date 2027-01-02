@@ -331,6 +331,7 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 ### **WORK IN PROGRESS**
 * (@GermanBluefox) Device passports: type and number of the batteries are suggested by the model of the device (data of Battery Notes)
 * (@GermanBluefox) Device passports: the model of the Bluetooth devices of Shelly and of Hue devices is detected
+* (@GermanBluefox) Packages updated, Node.js 22.22.2 or newer is required
 
 ### 4.5.1 (2027-01-01)
 * (@GermanBluefox) Added a QR code that sets up the app ioBroker Visu with the connection and the devices: button in the toolbar

@@ -26,9 +26,9 @@
         "react-dom": "^19.0.0"
     },
     "devDependencies": {
-        "@iobroker/gui-components": "^10.7.0",
+        "@iobroker/gui-components": "^10.8.7",
         "@iobroker/type-detector": "^6.4.0",
-        "@iobroker/types": "^8.0.2",
+        "@iobroker/types": "^8.0.5",
         "@mui/icons-material": "^9.6.0",
         "@mui/material": "^9.6.0",
         "@types/react": "^19.3.4",
