@@ -2,8 +2,12 @@ import { readFileSync } from 'node:fs';
 import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import DevicesWidgetsManagement from './lib/WidgetsManagement';
 import DevicesDeviceManagement from './lib/DeviceManagement';
+import type { NewDevices } from './lib/deviceVisibility';
 import { ConfigError, FallbackSensors, type SaveRequest } from './lib/fallbackSensors';
 import { ADMIN_ACL, DevicePassports, PassportError } from './lib/passports';
+
+/** Uploaded with the first start, so it can be chosen as a picture */
+const LOGO = 'ioBrokerLogo.png';
 
 export default class DevicesAdapter extends Adapter {
     private widgetsManagement: DevicesWidgetsManagement | null = null;
@@ -49,12 +53,7 @@ export default class DevicesAdapter extends Adapter {
             setState: (id, state) => this.setForeignStateAsync(id, state),
             subscribe: id => this.subscribeForeignStatesAsync(id),
             unsubscribe: id => this.unsubscribeForeignStatesAsync(id),
-            mayWriteObjects: async user => {
-                const rights = await this.calculatePermissionsAsync(user, {
-                    save: { type: 'object', operation: 'write' },
-                });
-                return !!rights.object?.write;
-            },
+            mayWriteObjects: user => this.mayWriteObjects(user),
         });
     }
 
@@ -109,9 +108,67 @@ export default class DevicesAdapter extends Adapter {
         });
     }
 
+    private async mayWriteObjects(user: string): Promise<boolean> {
+        const rights = await this.calculatePermissionsAsync(user, {
+            save: { type: 'object', operation: 'write' },
+        });
+        return !!rights.object?.write;
+    }
+
+    /** The devices that are in no room, for those who may put them into one */
+    private async getDevicesWithoutRoom(user: string | undefined): Promise<unknown> {
+        if (user && !(await this.mayWriteObjects(user))) {
+            return { error: 'permission' };
+        }
+        return this.widgetsManagement!.getDevicesWithoutRoom();
+    }
+
     /**
-     * The commands of the sensors with fallback sources, of the device passports and of the system health. `dm:*` is answered by the widgets
-     * manager and the device manager, which listen on their own.
+     * Decide whether the GUI shows new devices by itself, if it is not decided yet. The user can change it in the
+     * settings of the start page.
+     *
+     * @param namespace Instance of this adapter
+     * @param isNew Whether the instance was never used
+     */
+    private async initNewDevices(namespace: string, isNew: () => Promise<boolean>): Promise<void> {
+        const id = `${namespace}.config`;
+        const config = await this.getForeignObjectAsync(id);
+        if (config?.native?.root?.newDevices) {
+            return;
+        }
+        const newDevices: NewDevices = (await isNew()) ? 'show' : 'hide';
+        if (config) {
+            await this.extendForeignObjectAsync(id, { native: { root: { newDevices } } });
+        } else {
+            await this.setForeignObjectAsync(id, {
+                type: 'channel',
+                common: { name: 'Stores the configuration of the GUI' },
+                native: { root: { newDevices } },
+            });
+        }
+    }
+
+    /**
+     * A new instance shows the devices by itself. One that was there before must not change what it shows: it has
+     * settings, the picture that every start uploads, or devices that were switched on for the GUI.
+     */
+    private async isNewInstance(): Promise<boolean> {
+        try {
+            const config = await this.getObjectAsync('config');
+            if (Object.keys(config?.native || {}).length || (await this.fileExistsAsync(this.namespace, LOGO))) {
+                return false;
+            }
+            const { rows } = await this.getObjectViewAsync('system', 'custom', {});
+            return !rows.some(row => (row.value as Record<string, unknown> | null)?.[this.namespace]);
+        } catch (e: unknown) {
+            this.log.debug(`Cannot check whether this instance is new: ${e as Error}`);
+            return false;
+        }
+    }
+
+    /**
+     * The commands of the sensors with fallback sources, of the device passports, of the system health and of the devices
+     * without a room. `dm:*` is answered by the widgets manager and the device manager, which listen on their own.
      *
      * @param obj the message
      */
@@ -125,11 +182,15 @@ export default class DevicesAdapter extends Adapter {
                 )
                 .then(result => obj.callback && this.sendTo(obj.from, obj.command, result, obj.callback));
         };
+        const user = (obj as { user?: string }).user;
+        if (obj.command === 'rooms:devicesWithout') {
+            answer(this.getDevicesWithoutRoom(user));
+            return;
+        }
         const sensors = this.fallbackSensors;
         if (!sensors) {
             return;
         }
-        const user = (obj as { user?: string }).user;
         if (obj.command === 'fallback:save') {
             answer(sensors.save(obj.message as SaveRequest, user).then(id => ({ id })));
         } else if (obj.command === 'fallback:delete') {
@@ -153,6 +214,10 @@ export default class DevicesAdapter extends Adapter {
                 if (instance.value?.common?.mode !== 'daemon') {
                     instance.value.common.mode = 'daemon';
                     await this.setForeignObjectAsync(instance.value._id, instance.value);
+                    // An old version that never ran and so left no other trace
+                    await this.initNewDevices(instance.value._id.substring('system.adapter.'.length), () =>
+                        Promise.resolve(false),
+                    );
                 }
                 await this.ensureInstanceIndicatorObjects(instance.value._id);
             }
@@ -391,11 +456,16 @@ export default class DevicesAdapter extends Adapter {
             .start()
             .catch((e: unknown) => this.log.error(`Cannot start the device passports: ${e as Error}`));
 
+        // Before the upload of the picture, which is the sign of an instance that was started before
+        await this.initNewDevices(this.namespace, () => this.isNewInstance()).catch((e: unknown) =>
+            this.log.error(`Cannot save how new devices are handled: ${e as Error}`),
+        );
+
         // Upload one picture to devices.0, so it will be available in the File selector
         try {
-            if (!(await this.fileExistsAsync(this.namespace, 'ioBrokerLogo.png'))) {
-                const image = readFileSync(`${__dirname}/../img/ioBrokerLogo.png`);
-                await this.writeFileAsync(this.namespace, 'ioBrokerLogo.png', image);
+            if (!(await this.fileExistsAsync(this.namespace, LOGO))) {
+                const image = readFileSync(`${__dirname}/../img/${LOGO}`);
+                await this.writeFileAsync(this.namespace, LOGO, image);
             }
         } catch (error) {
             this.log.error(`Unable to upload default image: ${error}`);

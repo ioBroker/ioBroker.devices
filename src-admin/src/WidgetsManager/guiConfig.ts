@@ -5,6 +5,7 @@ import {
     type TileStyleId,
 } from './CategorySettingsDialog';
 import type { WmAcl } from './acl';
+import type { NewDevices } from '../../../src/lib/deviceVisibility';
 import type { CustomWidgetBase } from '../../../packages/dm-widgets/src/index';
 
 interface SpecialTile {
@@ -34,6 +35,8 @@ export interface GuiConfig {
         defaultCategory?: string;
         /** Hide the config/play toggle everywhere outside the admin tab */
         hideConfigButton?: boolean;
+        /** Whether a device is shown that nobody has decided about, see `src/lib/deviceVisibility.ts` */
+        newDevices?: NewDevices;
         /** Master switch for the per-user view permissions */
         multiUser?: boolean;
         /** View permissions of the root category */
@@ -86,6 +89,7 @@ const ROOT_SETTING_MAP: [keyof CategorySettings, keyof RootConfig, string | unde
     ['wmTheme', 'wmTheme', undefined],
     ['defaultCategory', 'defaultCategory', ''],
     ['hideConfigButton', 'hideConfigButton', undefined],
+    ['newDevices', 'newDevices', undefined],
     ['multiUser', 'multiUser', undefined],
     ['acl', 'acl', undefined],
     ['editors', 'editors', undefined],

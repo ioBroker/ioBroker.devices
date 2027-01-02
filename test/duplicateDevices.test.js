@@ -1,38 +1,18 @@
 const { expect } = require('chai');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
-const { Module } = require('node:module');
-const ts = require('typescript');
+const loadSource = require('./loadSource');
 
-/**
- * `WidgetsManagement.ts` is transpiled and loaded with a stub for the base class only: these tests
- * are about what the real type-detector makes of an alias channel.
- */
-function load() {
-    const file = join(__dirname, '..', 'src', 'lib', 'WidgetsManagement.ts');
-    const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-        fileName: file,
-    });
-    const stubs = {
-        '../widget-utils': {
-            WidgetsManagement: class {
-                constructor(adapter) {
-                    this.adapter = adapter;
-                }
-                async sendCommandToGui() {}
-                destroy() {}
-            },
+/** With a stub for the base class only: these tests are about what the real type-detector makes of an alias channel */
+const DevicesWidgetsManagement = loadSource('../../../src/lib/WidgetsManagement', {
+    'widget-utils': {
+        WidgetsManagement: class {
+            constructor(adapter) {
+                this.adapter = adapter;
+            }
+            async sendCommandToGui() {}
+            destroy() {}
         },
-    };
-    const mod = new Module(file);
-    mod.filename = file;
-    mod.require = id => stubs[id] || require(id);
-    mod._compile(outputText, file);
-    return mod.exports.default;
-}
-
-const DevicesWidgetsManagement = load();
+    },
+}).default;
 
 const CHANNEL = 'alias.0.zigbee2mqtt.bwm.Bad';
 const MOTION = `${CHANNEL}.occupancy`;

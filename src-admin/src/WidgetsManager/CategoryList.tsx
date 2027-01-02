@@ -35,6 +35,8 @@ import { PageFrame, PageNotice } from './PageFrame';
 import { applyPwaIcon } from './pwaIcon';
 import { createWidgetTheme, WM_THEME_PRESETS } from './themePresets';
 import { readAllWidgetSettings } from './widgetSettings';
+import StartHint from './StartHint';
+import DialogRooms from '../Dialogs/DialogRooms';
 
 /** Devices whose alarm is shown on the screensaver of a wall tablet and takes it away */
 const URGENT_TYPES = ['fireAlarm', 'floodAlarm', 'coAlarm'];
@@ -750,6 +752,7 @@ export class CategoryList extends CategoryData {
                         : undefined
                 }
                 wallTablet={this.state.wallTablet.enabled}
+                hint={only ? undefined : this.renderStartHint(category, rights)}
                 onRemoveCustomWidget={editing ? this.onRemoveCustomWidget : undefined}
                 onOpenCustomWidgetSettings={editing ? this.onOpenCustomWidgetSettings : undefined}
                 onWidgetOrderChange={editing ? this.onWidgetOrderChange : undefined}
@@ -855,6 +858,21 @@ export class CategoryList extends CategoryData {
                         onSaved={this.onSceneSaved}
                     />
                 ) : null}
+                {this.state.roomSearch ? (
+                    <DialogRooms
+                        socket={this.props.socket}
+                        instance={this.state.selectedInstance}
+                        result={this.state.roomSearch}
+                        onClose={(saved, count) => {
+                            this.setState({ roomSearch: null });
+                            if (saved) {
+                                this.setState({ showToast: I18n.t('rooms_saved', count) });
+                                // What got a room on an empty page is meant to be seen
+                                this.showNewDevices();
+                            }
+                        }}
+                    />
+                ) : null}
                 {this.state.wallTabletDialogOpen ? (
                     <WallTabletDialog
                         settings={this.state.wallTablet}
@@ -863,6 +881,36 @@ export class CategoryList extends CategoryData {
                     />
                 ) : null}
             </>
+        );
+    }
+
+    private showNewDevices(): void {
+        if (this.state.guiConfig?.root?.newDevices !== 'show') {
+            this.changeCategorySettings(ROOT_CATEGORY, { newDevices: 'show' });
+            this.changeGuiConfig({ newDevices: 'show' });
+        }
+    }
+
+    /** A start page without any tile tells how to get some */
+    private renderStartHint(category: CategoryInfo, { mayConfigure }: EditRights): React.JSX.Element | null {
+        const { categorySettings, search, selectedInstance, widgets } = this.state;
+        if (
+            !mayConfigure ||
+            this.props.tile ||
+            search ||
+            widgets.length ||
+            String(category.id) !== ROOT_CATEGORY ||
+            Object.values(categorySettings).some(settings => settings?.customWidgets?.length)
+        ) {
+            return null;
+        }
+        return (
+            <StartHint
+                socket={this.props.socket}
+                instance={selectedInstance}
+                onShowAll={() => this.showNewDevices()}
+                onRooms={roomSearch => this.setState({ roomSearch })}
+            />
         );
     }
 

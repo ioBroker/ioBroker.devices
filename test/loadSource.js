@@ -10,7 +10,7 @@ const GUI = { I18n: { t: (text, ...args) => [text, ...args].join(' '), getLangua
 
 /**
  * Transpile a file of `src-admin/src/WidgetsManager` together with the files it imports and load it without React and
- * the bundler.
+ * the bundler. Files in other folders are given relative to this one.
  *
  * @param {string} name Path of the file without extension, e.g. `Widgets/format`
  * @param {Record<string, object>} stubs Replacements for components, by the name of their file

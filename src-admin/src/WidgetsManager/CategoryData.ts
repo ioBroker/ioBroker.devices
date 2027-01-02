@@ -56,6 +56,7 @@ import { changeGuiConfig, settingsToFavoritesConfig, settingsToRootConfig, type 
 import { applyPwaIcon } from './pwaIcon';
 import { getSceneDevices, type SceneDevice } from './roomScene';
 import { readWidgetSettings } from './widgetSettings';
+import type { RoomSearchResult } from '../Components/helpers/roomSuggestions';
 
 export interface CategoryListProps extends CommunicationProps {
     /** Instance to upload images to, like `adapterName.X` */
@@ -105,6 +106,8 @@ export interface CategoryListState extends CommunicationState {
     settingsObjectName: string;
     /** The category whose current state is being saved as a scene */
     sceneCategoryId: string | null;
+    /** The devices that the open dialog puts into rooms */
+    roomSearch: RoomSearchResult | null;
     settingsObjectColor: string;
     categorySettings: Record<string, CategorySettings>;
     categorySettingsCategoryId: string | null;
@@ -211,6 +214,7 @@ export class CategoryData extends Communication<CategoryListProps, CategoryListS
             viewAs: null,
             settingsObjectName: '',
             sceneCategoryId: null,
+            roomSearch: null,
             settingsObjectColor: '',
             categorySettings: {},
             categorySettingsCategoryId: null,
@@ -420,7 +424,7 @@ export class CategoryData extends Communication<CategoryListProps, CategoryListS
     };
 
     /** Change the configuration of the GUI on the page and where it is stored */
-    private changeGuiConfig(root?: Partial<GuiConfig['root']>, favorites?: GuiConfig['favorites']): void {
+    protected changeGuiConfig(root?: Partial<GuiConfig['root']>, favorites?: GuiConfig['favorites']): void {
         const guiConfig = changeGuiConfig(this.state.guiConfig, root, favorites);
         this.setState({ guiConfig });
         void this.storage.saveGuiConfig(this.rootSettingsStateId, guiConfig);
@@ -641,7 +645,7 @@ export class CategoryData extends Communication<CategoryListProps, CategoryListS
     };
 
     /** Change some settings of a category on the page, without storing them */
-    private changeCategorySettings(categoryId: string, change: Partial<CategorySettings>): void {
+    protected changeCategorySettings(categoryId: string, change: Partial<CategorySettings>): void {
         this.setState(({ categorySettings }) => ({
             categorySettings: {
                 ...categorySettings,

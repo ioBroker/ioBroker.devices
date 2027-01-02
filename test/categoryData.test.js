@@ -185,7 +185,7 @@ describe('WidgetsManager storage', () => {
         await storage.saveWidgetParent('lamp', 'kitchen');
         assert.deepEqual(custom('lamp'), { parent: 'kitchen' });
         await storage.removeWidget('lamp');
-        assert.equal(custom('lamp'), null);
+        assert.deepEqual(custom('lamp'), { enabled: false });
         await storage.saveGuiConfig('config', { root: { title: 'New' } });
         assert.deepEqual(objects.config.native, { root: { title: 'New' } });
     });

@@ -8,6 +8,7 @@ import {
     AssignmentOutlined as PassportIcon,
     Checklist as SelectIcon,
     CreateNewFolder as CreateNewFolderIcon,
+    MeetingRoomOutlined as RoomsIcon,
     PlayArrow,
     QrCode2 as QrCodeIcon,
     SensorsOutlined as SensorsIcon,
@@ -66,6 +67,8 @@ interface ListToolbarProps extends FilterFieldProps {
     findings: number | undefined;
     onDiagnosis: () => void;
     onFallbackSensors: () => void;
+    /** Put the devices without a room into one */
+    onAssignRooms: () => void;
     onPassports: () => void;
     onVisuApp: () => void;
     splitScreen: SplitScreen;
@@ -320,6 +323,17 @@ export default function ListToolbar(props: ListToolbarProps): React.JSX.Element 
                         onClick={props.onSelect}
                     >
                         <SelectIcon />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip
+                    title={I18n.t('rooms_title')}
+                    slotProps={{ popper: { sx: { pointerEvents: 'none' } } }}
+                >
+                    <IconButton
+                        aria-label={I18n.t('rooms_title')}
+                        onClick={props.onAssignRooms}
+                    >
+                        <RoomsIcon />
                     </IconButton>
                 </Tooltip>
                 <Tooltip

@@ -23,6 +23,7 @@ import { CameraAlt, Close, Save, CloudUpload, FolderOpen } from '@mui/icons-mate
 import { I18n, Icon, IconTrash, type IobTheme, DialogSelectFile } from '@iobroker/gui-components';
 
 import type { CustomWidgetBase, WmAcl } from '../../../packages/dm-widgets/src/index';
+import type { NewDevices } from '../../../src/lib/deviceVisibility';
 import type { WidgetGroup } from './groupUtils';
 import IconPickerDialog from './IconPickerDialog';
 import AclEditor, { EditorsEditor } from './AclEditor';
@@ -97,6 +98,8 @@ export interface CategorySettings {
      * and administrators too (root only). Can only be switched back in the admin tab.
      */
     hideConfigButton?: boolean;
+    /** Whether a device is shown that nobody has decided about */
+    newDevices?: NewDevices;
     /**
      * Master switch for the per-user view permissions (root only). While off, the permission tabs
      * stay hidden and every stored rule is ignored — a single-user installation is not bothered
@@ -177,6 +180,7 @@ const ROOT_ONLY_SETTINGS: (keyof CategorySettings)[] = [
     'tileStyle',
     'defaultCategory',
     'hideConfigButton',
+    'newDevices',
     'multiUser',
     'editors',
 ];
@@ -907,6 +911,32 @@ export default function CategorySettingsDialog(props: CategorySettingsDialogProp
                                 />
                             }
                             label={I18n.t('wm_Hide config button')}
+                        />
+                    ) : null}
+
+                    {isRoot ? (
+                        <FormControlLabel
+                            sx={{ mt: 2 }}
+                            control={
+                                <Switch
+                                    size="small"
+                                    checked={local.newDevices === 'show'}
+                                    onChange={(_e, v) =>
+                                        setLocal(prev => ({ ...prev, newDevices: v ? 'show' : 'hide' }))
+                                    }
+                                />
+                            }
+                            label={
+                                <Box>
+                                    <Typography>{I18n.t('wm_Show new devices')}</Typography>
+                                    <Typography
+                                        variant="caption"
+                                        sx={{ color: 'text.secondary' }}
+                                    >
+                                        {I18n.t('wm_Show new devices_help')}
+                                    </Typography>
+                                </Box>
+                            }
                         />
                     ) : null}
 

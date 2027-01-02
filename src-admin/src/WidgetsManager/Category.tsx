@@ -99,6 +99,8 @@ interface CategoryProps {
     onOpenWallTablet?: () => void;
     /** This device is a tablet on the wall */
     wallTablet?: boolean;
+    /** Below the tiles, or in the middle of the page if there are none */
+    hint?: React.ReactNode;
 }
 
 interface CategoryState {
@@ -908,6 +910,11 @@ export default class Category extends Component<CategoryProps, CategoryState> {
                                 onToggleFavorite={this.props.onToggleFavorite}
                             />
                         )}
+                        {this.props.hint}
+                    </Box>
+                ) : this.props.hint ? (
+                    <Box sx={{ flex: 1, display: 'flex', overflow: 'auto', position: 'relative', zIndex: 1 }}>
+                        {this.props.hint}
                     </Box>
                 ) : null}
             </Box>

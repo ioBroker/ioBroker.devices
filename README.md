@@ -193,8 +193,11 @@ The adapter brings a user interface for the browser, the tablet and the phone. I
 
 ### First steps
 1. Install the adapter `web` (version 8 or newer), if you do not have it yet.
-2. Open the tab "Devices" in admin and switch on "GUI" in the line of every device you want to see. With the button for selecting several devices you can do this for many at once.
-3. Open `http://<address of ioBroker>:8082/devices/index.html`. The link is on the welcome page of `web` too.
+2. Open `http://<address of ioBroker>:8082/devices/index.html`. The link is on the welcome page of `web` too.
+3. The devices that have a room or a function are there already. Devices without a room are not: the page tells how many there are, and "Assign rooms" puts them into rooms, see below.
+4. Hide what disturbs: switch off "GUI" in the line of the device in the tab "Devices" in admin, or delete the tile in the config mode. The device itself stays.
+
+An instance that was installed before this function shows only the devices whose "GUI" is switched on, as before. "Show new devices automatically" in the settings of the start page changes this. With the button for selecting several devices in the tab "Devices" you can switch many of them at once.
 
 In the tab "Devices", the button "Toggle split screen" shows the widgets next to the list, and a second click shows only the widgets.
 
@@ -208,6 +211,8 @@ To install the page like an app, use the menu of the browser ("Install" or "Add 
 | device of another adapter  | its room, or its function if it has no room                                |
 
 A folder and a room with the same name become one page.
+
+**Assign rooms:** the button with the door in the tab "Devices" lists the devices that are in no room, also those that are not in the list of devices yet because of that. A room is suggested if the name of the device tells it: "Wohnzimmer Deckenlicht" belongs into "Wohnzimmer". If there is no such room yet, it can be created with its icon. Check the list, choose another room where the suggestion is wrong, and click "Apply": nothing is changed before, and in the tab "Devices" you can undo it. Devices of weather services, scripts and the like are not listed.
 
 ### Using the tiles
 | Tile                          | Tap                     | More                                                                  |
@@ -244,6 +249,7 @@ The gear of the start page has the settings for all pages:
 
 - **Theme**, style of the tiles and of the pictures, and the icon of the app
 - **Widget size:** 80 to 200 %, only for this browser
+- **Show new devices automatically:** every detected device appears until you hide it, e.g. a new lamp as soon as it has a room. Otherwise only those appear that you switch on
 - **Default category:** the page that opens first, e.g. the favorites. After that the browser returns to the page that was open last
 - **Hide config button in play mode:** nobody can change anything in the browser any more. You can take this back only in admin
 - **Multi-user settings:** see "Permissions"
@@ -311,7 +317,8 @@ The settings dialog of such a tile shows the size and the color of the tile and 
 | What you see                                   | Look here                                                                                   |
 |------------------------------------------------|---------------------------------------------------------------------------------------------|
 | A device is not there                          | Is "GUI" switched on in the list? Does the tile belong to a room that is hidden for you?     |
-| A device of another adapter is not in the list | It needs a room or a function                                                               |
+| A device of another adapter is not in the list | It needs a room or a function: the button "Assign rooms" finds it                            |
+| A device appears twice                         | It is there and as your alias: switch off "GUI" of the one you do not want                   |
 | The tile has the wrong type                    | Check the type of the device in the list and the roles of its states                        |
 | No wrench                                      | You may not configure, or the button is hidden: change it in admin                          |
 | "Connection lost"                              | The page reconnects by itself. Until then it sends nothing                                  |
@@ -332,6 +339,9 @@ This adapter is built with the help of `type-detector`. All possible devices cou
 * (@GermanBluefox) Device passports: type and number of the batteries are suggested by the model of the device (data of Battery Notes)
 * (@GermanBluefox) Device passports: the model of the Bluetooth devices of Shelly and of Hue devices is detected
 * (@GermanBluefox) Packages updated, Node.js 22.22.2 or newer is required
+* (@GermanBluefox) New instances show all detected devices by themselves, existing ones stay as they are
+* (@GermanBluefox) Added "Assign rooms": suggests rooms for devices without one by their names
+* (@GermanBluefox) The empty start page tells how many devices were found and shows them
 
 ### 4.5.1 (2027-01-01)
 * (@GermanBluefox) Added a QR code that sets up the app ioBroker Visu with the connection and the devices: button in the toolbar
@@ -437,6 +447,31 @@ The suggested batteries of the device passports come from the library of
 MIT License
 
 Copyright (c) 2023-2026 Andrew Jackson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The suggestion of a room by the name of a device is based on the room detection of
+[ioBroker.smartvis](https://github.com/Exc3pt10n/ioBroker.smartvis), published under the MIT License:
+
+MIT License
+
+Copyright (c) 2026 Exc3pt10n <kontakt@jansesoft.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

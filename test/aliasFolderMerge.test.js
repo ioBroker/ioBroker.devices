@@ -1,34 +1,17 @@
 const { expect } = require('chai');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
-const { Module } = require('node:module');
-const ts = require('typescript');
+const loadSource = require('./loadSource');
 
-/** `WidgetsManagement.ts` is transpiled and loaded with stubs for the detector and the base class */
-function load() {
-    const file = join(__dirname, '..', 'src', 'lib', 'WidgetsManagement.ts');
-    const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
-        fileName: file,
-    });
-    const stubs = {
-        '@iobroker/type-detector': { __esModule: true, default: class {} },
-        '../widget-utils': {
-            WidgetsManagement: class {
-                constructor(adapter) {
-                    this.adapter = adapter;
-                }
-            },
+/** With stubs for the detector and the base class */
+const DevicesWidgetsManagement = loadSource('../../../src/lib/WidgetsManagement', {
+    'type-detector': { __esModule: true, default: class {} },
+    'widget-utils': {
+        WidgetsManagement: class {
+            constructor(adapter) {
+                this.adapter = adapter;
+            }
         },
-    };
-    const mod = new Module(file);
-    mod.filename = file;
-    mod.require = id => stubs[id] || require(id);
-    mod._compile(outputText, file);
-    return mod.exports.default;
-}
-
-const DevicesWidgetsManagement = load();
+    },
+}).default;
 const ROOT = '__root__';
 
 const folder = (name, color) => ({ type: 'folder', common: { name, color } });

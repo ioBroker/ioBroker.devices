@@ -102,6 +102,9 @@ import DialogFallbackSensors from '../Dialogs/DialogFallbackSensors';
 import DialogReplaceDevice from '../Dialogs/DialogReplaceDevice';
 import DialogPassports from '../Dialogs/DialogPassports';
 import DialogVisuApp from '../Dialogs/DialogVisuApp';
+import DialogRooms from '../Dialogs/DialogRooms';
+import { undoRooms } from '../Components/helpers/roomSuggestions';
+import { getAliasSources, getNewDevices, isDeviceShown } from '../../../src/lib/deviceVisibility';
 import { type DialogEditPropertiesState } from '../Dialogs/DialogEditProperties';
 import WidgetsManager from '../Components/WidgetsManager';
 import { describeDevice, getListItems } from '../Components/helpers/listItems';
@@ -207,6 +210,7 @@ interface ListDevicesState {
     /** The device passports: all of them or those of a device */
     showPassports: { device?: { id: string; name: string } } | null;
     showVisuApp: boolean;
+    showRooms: boolean;
     showDiagnosis: boolean;
     /** Devices that need attention; `null` until they were looked for */
     findings: Finding[] | null;
@@ -321,6 +325,9 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
 
     private enumObj: Record<string, ioBroker.EnumObject>;
 
+    /** The states behind the aliases in the list */
+    private aliasSources: ReadonlySet<string> = new Set();
+
     private prefix: string = 'alias.0';
 
     private detectGeneration = 0;
@@ -434,6 +441,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             showFallbackSensors: false,
             showPassports: null,
             showVisuApp: false,
+            showRooms: false,
             showDiagnosis: false,
             replaceDevice: null,
             findings: null,
@@ -822,8 +830,18 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
         return this.state.devices.filter(({ channelId }) => ids.delete(channelId));
     }
 
+    /** Whether the GUI shows a device. The backend decides in the same way */
     private isInGui(id: string): boolean {
-        return !!this.objects[id]?.common?.custom?.[this.customKey]?.enabled;
+        const device = this.state.devices[this.getDeviceIndexes().get(id) ?? -1];
+        return (
+            !!device &&
+            isDeviceShown(
+                { id, type: device.type, mainStateId: findMainStateId(device) },
+                this.objects[id]?.common?.custom?.[this.customKey],
+                getNewDevices(this.objects[`${this.customKey}.config`]),
+                this.aliasSources,
+            )
+        );
     }
 
     /** Change the chosen devices and offer to take it back */
@@ -843,7 +861,9 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
 
     private showCheckedInGui(enabled: boolean): Promise<void> {
         const { socket } = this.props;
-        const wanted = this.getCheckedDevices().map(({ channelId }) => ({ id: channelId, enabled }));
+        const wanted = this.getCheckedDevices()
+            .filter(({ channelId }) => this.isInGui(channelId) !== enabled)
+            .map(({ channelId }) => ({ id: channelId, enabled }));
         return this.changeChecked(async () => {
             const { changes, failed } = await setShownInGui(socket, this.customKey, wanted);
             if (failed.length) {
@@ -901,7 +921,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
         obj.common ||= {} as ioBroker.StateCommon;
         obj.common.custom ||= {};
         obj.common.custom[this.customKey] ||= {};
-        obj.common.custom[this.customKey].enabled = !obj.common.custom[this.customKey].enabled;
+        obj.common.custom[this.customKey].enabled = !this.isInGui(channelId);
         await this.props.socket.setObject(channelId, obj);
         // Update local cache so the UI re-renders immediately
         this.objects[channelId] = obj;
@@ -1015,6 +1035,15 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             }
         } else {
             this.objects[id] = obj;
+        }
+        // A new member may bring a device into the list, and a new room has to be offered
+        if (id.startsWith('enum.')) {
+            if (obj?.type === 'enum') {
+                this.enumObj[id] = obj;
+            } else {
+                delete this.enumObj[id];
+            }
+            this.enumIDs = Object.keys(this.enumObj).sort();
         }
 
         if (this.updateTimeout) {
@@ -1150,6 +1179,11 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 devices.splice(d, 1);
             }
         }
+
+        this.aliasSources = getAliasSources(
+            this.objects,
+            devices.flatMap(device => device.states.map(state => state.id).filter(Boolean)),
+        );
 
         this.prefix = this.props.prefix || 'alias.0';
         const listItems = getListItems(this.objects, devices, {
@@ -1510,7 +1544,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
             index,
             this.objects,
             common?.color,
-            common?.custom?.[this.customKey]?.enabled,
+            index !== -1 && this.isInGui(item.id),
             this.props.theme,
             windowWidth,
             this.tableWidth,
@@ -1712,7 +1746,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         >
                             <Switch
                                 size="small"
-                                checked={!!this.objects[device.channelId]?.common?.custom?.[this.customKey]?.enabled}
+                                checked={this.isInGui(device.channelId)}
                                 onClick={e => e.stopPropagation()}
                                 onChange={() => this.onToggleGuiEnabled(device.channelId)}
                             />
@@ -2584,6 +2618,7 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                 findings={findings?.filter(({ key }) => !hiddenFindings.includes(key)).length}
                 onDiagnosis={() => this.setState({ showDiagnosis: true })}
                 onFallbackSensors={() => this.setState({ showFallbackSensors: true })}
+                onAssignRooms={() => this.setState({ showRooms: true })}
                 onPassports={() => this.setState({ showPassports: {} })}
                 onVisuApp={() => this.setState({ showVisuApp: true })}
                 splitScreen={this.state.splitScreen}
@@ -2653,6 +2688,18 @@ export default class ListDevices extends Component<ListDevicesProps, ListDevices
                         socket={this.props.socket}
                         instance={this.props.instance}
                         onClose={() => this.setState({ showVisuApp: false })}
+                    />
+                ) : null}
+                {this.state.showRooms ? (
+                    <DialogRooms
+                        socket={this.props.socket}
+                        instance={this.customKey}
+                        onClose={(saved, count) => {
+                            this.setState({ showRooms: false });
+                            if (saved) {
+                                this.offerUndo(I18n.t('rooms_saved', count), () => undoRooms(this.props.socket, saved));
+                            }
+                        }}
                     />
                 ) : null}
                 {this.renderEditFolder()}

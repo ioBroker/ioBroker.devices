@@ -201,6 +201,13 @@ describe('selection of several devices', () => {
             });
         });
 
+        it('stores the decision to hide a device that nobody has touched', async () => {
+            const db = objects();
+            const { changes } = await setShownInGui(createSocket(db), KEY, [{ id: 'never', enabled: false }]);
+            expect(db.never.common.custom).to.deep.equal({ [KEY]: { enabled: false } });
+            expect(changes).to.deep.equal([{ id: 'never', enabled: undefined }]);
+        });
+
         it('goes on after a device that cannot be changed', async () => {
             const db = objects();
             const { changes, failed } = await setShownInGui(createSocket(db, 'bad'), KEY, [

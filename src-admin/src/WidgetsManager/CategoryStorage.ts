@@ -110,9 +110,9 @@ export class CategoryStorage {
         );
     }
 
-    /** Take everything that the GUI stores from the object of a device */
+    /** Take everything that the GUI stores from the object of a device. Without the `false` it could show it by itself */
     removeWidget(widgetId: string): Promise<void> {
-        return this.changeCustom(widgetId, 'the removal of the widget', () => null);
+        return this.changeCustom(widgetId, 'the removal of the widget', () => ({ enabled: false }));
     }
 
     saveGuiConfig(configId: string, guiConfig: GuiConfig): Promise<void> {

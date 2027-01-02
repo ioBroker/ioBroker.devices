@@ -118,7 +118,7 @@ export interface GuiChange {
  *
  * @param socket Connection to ioBroker
  * @param customKey Instance of this adapter, e.g. `devices.0`
- * @param wanted The devices with their new values; `undefined` takes the value away
+ * @param wanted The devices with their new values; `undefined` takes the decision away, see `deviceVisibility.ts`
  * @returns the old values of what was changed, to take it back with the same function, and what could not be changed
  */
 export async function setShownInGui(
@@ -136,7 +136,7 @@ export async function setShownInGui(
             }
             const custom = (obj.common?.custom || {}) as Record<string, Record<string, unknown>>;
             const before = custom[customKey]?.enabled as boolean | undefined;
-            if (!!before === !!enabled) {
+            if (before === enabled) {
                 continue;
             }
             const settings = { ...custom[customKey], enabled };

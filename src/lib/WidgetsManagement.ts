@@ -1,6 +1,8 @@
 import ChannelDetector, { type PatternControl, type DetectorState, type Types } from '@iobroker/type-detector';
 import type DevicesAdapter from '../main';
 import { WidgetsManagement } from '../widget-utils';
+import { getAliasSources, getNewDevices, isDeviceShown, type NewDevices } from './deviceVisibility';
+import { findDevicesWithoutRoom, lowerBound, type DetectedDevice, type DeviceWithoutRoom } from './devicesWithoutRoom';
 
 const ROOT_CATEGORY = '__root__';
 const ALIAS = 'alias.';
@@ -46,21 +48,6 @@ function getParentId(id: string): string {
 /** `alias.0` or `linkeddevices.0`: what lies directly in it has no folder and belongs to the root category */
 function isNamespaceRoot(id: string): boolean {
     return (id.startsWith(ALIAS) || id.startsWith(LINKEDDEVICES)) && id.split('.').length === 2;
-}
-
-/** Index of the first key that is not smaller than `value`, in a sorted array. */
-function lowerBound(sortedKeys: string[], value: string): number {
-    let low = 0;
-    let high = sortedKeys.length;
-    while (low < high) {
-        const mid = (low + high) >> 1;
-        if (sortedKeys[mid] < value) {
-            low = mid + 1;
-        } else {
-            high = mid;
-        }
-    }
-    return low;
 }
 
 /**
@@ -146,9 +133,11 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
      * the device, which goes to the GUI as it is.
      */
     private detectedFrom = new WeakMap<DevicesPatternControl, string>();
-    /** Only devices with `common.custom[namespace].enabled === true` */
+    /** Only the devices that the GUI shows, see `deviceVisibility.ts` */
     private enabledDevices: DevicesPatternControl[] = [];
     private loaded: Promise<void> | null = null;
+    /** The running search for devices without a room */
+    private roomSearch: Promise<{ devices: DeviceWithoutRoom[]; hidden: number }> | null = null;
     private notifyTimeout: ioBroker.Timeout | undefined | null = null;
     private invalidatedIds: string[] = [];
     /** Lazily rebuilt sorted keys cache */
@@ -637,15 +626,40 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
     }
 
     /**
+     * All devices, or only those that the GUI shows
+     *
+     * @param newDevices What happens with devices nobody has decided about
+     */
+    private getShownDevices(newDevices: NewDevices): DevicesPatternControl[] {
+        const devices = this.uniqueDevices(this.allDevices).filter(d => d.storeId);
+        const sources = this.getAliasSources(devices);
+        return devices.filter(device =>
+            isDeviceShown(
+                this.describe(device),
+                this.objects[device.storeId]?.common?.custom?.[this.adapter.namespace],
+                newDevices,
+                sources,
+            ),
+        );
+    }
+
+    private getAliasSources(devices: DevicesPatternControl[]): Set<string> {
+        return getAliasSources(
+            this.objects,
+            devices.flatMap(device => device.states.map(state => state.id).filter(Boolean)),
+        );
+    }
+
+    private describe(device: DevicesPatternControl): DetectedDevice {
+        return { id: device.storeId, type: device.type, mainStateId: findMainStateId(device) };
+    }
+
+    /**
      * Rebuild enabledDevices from allDevices (cheap, no I/O, no detection).
-     * Only devices with `common.custom[namespace].enabled === true` are included.
      */
     private rebuildEnabledDevices(): boolean {
-        const customKey = this.adapter.namespace;
         const oldEnabledDevices = JSON.stringify(this.enabledDevices);
-        this.enabledDevices = this.uniqueDevices(this.allDevices).filter(
-            d => d.storeId && this.objects[d.storeId]?.common?.custom?.[customKey]?.enabled,
-        );
+        this.enabledDevices = this.getShownDevices(getNewDevices(this.objects[`${this.adapter.namespace}.config`]));
 
         // Special case: the devices not from alias.0
         for (const device of this.enabledDevices) {
@@ -825,6 +839,24 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
             return;
         }
 
+        // Case 0: The settings of the GUI. They are in `native`, which the cache ignores otherwise
+        if (id === `${this.adapter.namespace}.config`) {
+            if (obj) {
+                this.objects[id] = obj;
+            } else {
+                delete this.objects[id];
+            }
+            this.invalidateKeys();
+            if (this.loaded && getNewDevices(oldObj) !== getNewDevices(obj)) {
+                this.rebuildCategories();
+                if (this.rebuildEnabledDevices()) {
+                    this.invalidatedIds.push(id);
+                    this.scheduleNotify();
+                }
+            }
+            return;
+        }
+
         // Update local cache
         if (obj) {
             // We must compare only common part, and the ACL: `dm:loadItems` answers with it who may read what
@@ -967,6 +999,49 @@ export default class DevicesWidgetsManagement extends WidgetsManagement<DevicesA
             }
         }
         return result;
+    }
+
+    /**
+     * The devices that are in no room, and how many the GUI would show in addition if it showed new devices by itself
+     */
+    public getDevicesWithoutRoom(): Promise<{ devices: DeviceWithoutRoom[]; hidden: number }> {
+        this.roomSearch ||= this.searchDevicesWithoutRoom().finally(() => {
+            this.roomSearch = null;
+        });
+        return this.roomSearch;
+    }
+
+    private async searchDevicesWithoutRoom(): Promise<{ devices: DeviceWithoutRoom[]; hidden: number }> {
+        this.loaded ||= this.initialLoad();
+        await this.loaded;
+
+        // The search makes pauses, and the objects may change meanwhile
+        const objects = { ...this.objects };
+        const keys = [...this.getSortedKeys()];
+        const known = this.uniqueDevices(this.allDevices);
+        const devices = await findDevicesWithoutRoom({
+            objects,
+            keys,
+            known: known.map(device => this.describe(device)),
+            aliasSources: this.getAliasSources(known),
+            detect: id =>
+                (
+                    (this.detector.detect({
+                        id,
+                        objects,
+                        _keysOptional: keys,
+                        ignoreCache: true,
+                    }) as DevicesPatternControl[] | null) || []
+                )
+                    .map(device => {
+                        this.resolveChannelId(device);
+                        return this.describe(device);
+                    })
+                    .filter(device => device.id),
+            getName: obj => this.getObjectDisplayName(obj),
+            pause: () => new Promise(resolve => setImmediate(resolve)),
+        });
+        return { devices, hidden: this.getShownDevices('show').length - this.enabledDevices.length };
     }
 
     /** An object from the already-loaded cache, so a consumer need not re-read what is in memory. */
